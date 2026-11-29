@@ -1,9 +1,10 @@
 
 package ec.edu.uce.fq.pasantias.auth.provider;
 
-import ec.edu.uce.fq.pasantias.auth.exception.InvalidCredentialsException;
 import ec.edu.uce.fq.pasantias.auth.model.AuthCredentials;
 import ec.edu.uce.fq.pasantias.auth.model.AuthResult;
+import ec.edu.uce.fq.pasantias.auth.model.AuthenticationOutcome;
+import ec.edu.uce.fq.pasantias.auth.model.AuthenticationStatus;
 import ec.edu.uce.fq.pasantias.persistence.JpaIntegrationTestSupport;
 import ec.edu.uce.fq.pasantias.usuario.AuthOrigen;
 import ec.edu.uce.fq.pasantias.usuario.Rol;
@@ -16,19 +17,21 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Set;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class LocalAuthProviderIntegrationTest
         extends JpaIntegrationTestSupport {
 
-    private static final String CEDULA = "0000000001";
+    private static final String CEDULA =
+        "0000000001";
 
     private static final String CORREO =
         "usuario@example.com";
@@ -36,8 +39,8 @@ class LocalAuthProviderIntegrationTest
     private static final String PASSWORD =
         "Password-de-prueba-2026";
 
-    private static final String MENSAJE_ERROR =
-        "Credenciales invalidas";
+    private static final String PASSWORD_INCORRECTO =
+        "Password-incorrecto-2026";
 
     @Autowired
     private AuthProvider authProvider;
@@ -55,19 +58,22 @@ class LocalAuthProviderIntegrationTest
     private Clock clock;
 
     @Test
-    @DisplayName("Debe autenticar un usuario real de PostgreSQL")
-    void debeAutenticarUsuarioPersistido() {
+    @DisplayName("Debe evaluar correctamente credenciales reales")
+    void debeEvaluarCredencialesReales() {
 
         Usuario usuario = crearUsuario();
 
-        UUID usuarioId = guardarUsuario(usuario);
+        AuthenticationOutcome outcome =
+            evaluarUsuario(usuario);
+
+        assertTrue(outcome.isSuccess());
 
         AuthResult resultado =
-            authProvider.autenticar(crearCredenciales());
+            outcome.getResult().orElseThrow();
 
         assertAll(
             () -> assertEquals(
-                usuarioId,
+                usuario.getId(),
                 resultado.usuarioId()
             ),
             () -> assertEquals(
@@ -81,66 +87,92 @@ class LocalAuthProviderIntegrationTest
             () -> assertEquals(
                 Set.of(Rol.ESTUDIANTE),
                 resultado.roles()
-            ),
-            () -> assertTrue(
-                resultado.debeCambiarPassword()
             )
         );
     }
 
     @Test
-    @DisplayName("Debe verificar contrasenas con BCrypt real")
-    void debeVerificarPasswordConBCrypt() {
+    @DisplayName("Debe verificar hashes BCrypt reales con coste 12")
+    void debeVerificarBCryptReal() {
 
         Usuario usuario = crearUsuario();
 
         String hash = usuario.getPasswordHash();
 
         assertAll(
-            () -> assertNotEquals(PASSWORD, hash),
-            () -> assertTrue(
-                passwordEncoder.matches(PASSWORD, hash)
+            () -> assertEquals(
+                60,
+                hash.length()
             ),
-            () -> assertFalse(
+            () -> assertTrue(
+                hash.matches(
+                    "\\$2[aby]\\$12\\$[./A-Za-z0-9]{53}"
+                )
+            ),
+            () -> assertTrue(
                 passwordEncoder.matches(
-                    "Password-incorrecto",
+                    PASSWORD,
                     hash
                 )
+            ),
+            () -> assertFalse(
+                PASSWORD.equals(hash)
             )
         );
 
-        guardarUsuario(usuario);
+        AuthenticationOutcome outcome =
+            evaluarUsuario(usuario);
 
-        assertDoesNotThrow(
-            () -> authProvider.autenticar(
-                crearCredenciales()
-            )
-        );
+        assertTrue(outcome.isSuccess());
     }
 
     @Test
     @DisplayName("Debe rechazar una contrasena incorrecta")
     void debeRechazarPasswordIncorrecto() {
 
-        guardarUsuario(crearUsuario());
+        Usuario usuario = crearUsuario();
+
+        AuthenticationOutcome outcome =
+            authProvider.evaluarCredenciales(
+                new AuthCredentials(
+                    CORREO,
+                    PASSWORD_INCORRECTO
+                ),
+                usuario,
+                clock.instant()
+            );
 
         comprobarRechazo(
-            new AuthCredentials(
-                CORREO,
-                "Password-incorrecto"
-            )
+            AuthenticationStatus.INVALID_CREDENTIALS,
+            outcome
         );
     }
 
     @Test
-    @DisplayName("Debe rechazar un usuario inexistente")
+    @DisplayName("Debe rechazar usuarios inexistentes")
     void debeRechazarUsuarioInexistente() {
 
-        comprobarRechazo(
-            new AuthCredentials(
-                "inexistente@example.com",
-                PASSWORD
+        Usuario usuario = usuarioRepository
+            .findByCorreoIgnoreCase(
+                "inexistente@example.com"
             )
+            .orElse(null);
+
+        assertNull(usuario);
+
+        AuthenticationOutcome outcome =
+            authProvider.evaluarCredenciales(
+                new AuthCredentials(
+                    "inexistente@example.com",
+                    PASSWORD
+                ),
+                usuario,
+                clock.instant()
+            );
+
+        comprobarRechazo(
+            AuthenticationStatus.USER_NOT_FOUND,
+            outcome
         );
     }
 
@@ -152,9 +184,17 @@ class LocalAuthProviderIntegrationTest
 
         usuario.desactivar();
 
-        guardarUsuario(usuario);
+        usuario = persistirYRecuperar(usuario);
 
-        comprobarRechazo(crearCredenciales());
+        AuthenticationOutcome outcome =
+            evaluarUsuario(usuario);
+
+        comprobarRechazo(
+            AuthenticationStatus.ACCOUNT_DISABLED,
+            outcome
+        );
+
+        assertFalse(usuario.isActivo());
     }
 
     @Test
@@ -163,48 +203,63 @@ class LocalAuthProviderIntegrationTest
 
         Usuario usuario = crearUsuario();
 
+        Instant ahora = clock.instant();
+
         usuario.bloquearHasta(
-            clock.instant().plus(
+            ahora.plus(
                 15,
                 ChronoUnit.MINUTES
             )
         );
 
-        guardarUsuario(usuario);
+        usuario = persistirYRecuperar(usuario);
 
-        comprobarRechazo(crearCredenciales());
+        AuthenticationOutcome outcome =
+            authProvider.evaluarCredenciales(
+                crearCredenciales(),
+                usuario,
+                ahora
+            );
+
+        comprobarRechazo(
+            AuthenticationStatus.ACCOUNT_LOCKED,
+            outcome
+        );
+
+        assertTrue(
+            usuario.estaBloqueado(ahora)
+        );
     }
 
     @Test
-    @DisplayName("Debe autenticar una cuenta cuyo bloqueo expiro")
-    void debePermitirBloqueoExpirado() {
+    @DisplayName("Debe aceptar credenciales con bloqueo expirado")
+    void debeAceptarBloqueoExpirado() {
 
         Usuario usuario = crearUsuario();
 
+        Instant ahora = clock.instant();
+
         usuario.bloquearHasta(
-            clock.instant().minus(
-                5,
-                ChronoUnit.MINUTES
-            )
+            ahora.minusSeconds(60)
         );
 
-        UUID usuarioId = guardarUsuario(usuario);
+        usuario = persistirYRecuperar(usuario);
 
-        AuthResult resultado =
-            authProvider.autenticar(crearCredenciales());
+        AuthenticationOutcome outcome =
+            authProvider.evaluarCredenciales(
+                crearCredenciales(),
+                usuario,
+                ahora
+            );
 
-        assertEquals(
-            usuarioId,
-            resultado.usuarioId()
-        );
+        assertTrue(outcome.isSuccess());
     }
 
     @Test
-    @DisplayName("Debe autenticar ignorando mayusculas del correo")
-    void debeAutenticarCorreoNormalizado() {
+    @DisplayName("Debe evaluar correctamente un correo normalizado")
+    void debeEvaluarCorreoNormalizado() {
 
-        UUID usuarioId =
-            guardarUsuario(crearUsuario());
+        Usuario usuario = crearUsuario();
 
         AuthCredentials credentials =
             new AuthCredentials(
@@ -212,32 +267,46 @@ class LocalAuthProviderIntegrationTest
                 PASSWORD
             );
 
-        AuthResult resultado =
-            authProvider.autenticar(credentials);
+        AuthenticationOutcome outcome =
+            authProvider.evaluarCredenciales(
+                credentials,
+                usuario,
+                clock.instant()
+            );
+
+        assertTrue(outcome.isSuccess());
 
         assertEquals(
-            usuarioId,
-            resultado.usuarioId()
+            CORREO,
+            outcome.getResult()
+                .orElseThrow()
+                .correo()
         );
     }
 
     @Test
-    @DisplayName("Debe recuperar multiples roles desde PostgreSQL")
+    @DisplayName("Debe recuperar los roles persistidos")
     void debeRecuperarRolesPersistidos() {
 
         Usuario usuario = crearUsuario();
 
-        usuario.retirarRol(Rol.ESTUDIANTE);
         usuario.asignarRol(Rol.SECRETARIO);
         usuario.asignarRol(Rol.ADMIN);
 
-        guardarUsuario(usuario);
+        usuario = persistirYRecuperar(usuario);
+
+        AuthenticationOutcome outcome =
+            evaluarUsuario(usuario);
 
         AuthResult resultado =
-            authProvider.autenticar(crearCredenciales());
+            outcome.getResult().orElseThrow();
 
         assertEquals(
-            Set.of(Rol.SECRETARIO, Rol.ADMIN),
+            Set.of(
+                Rol.ESTUDIANTE,
+                Rol.SECRETARIO,
+                Rol.ADMIN
+            ),
             resultado.roles()
         );
     }
@@ -250,92 +319,150 @@ class LocalAuthProviderIntegrationTest
 
         usuario.exigirCambioPassword();
 
-        guardarUsuario(usuario);
+        usuario = persistirYRecuperar(usuario);
 
-        AuthResult resultado =
-            authProvider.autenticar(crearCredenciales());
+        AuthenticationOutcome outcome =
+            evaluarUsuario(usuario);
+
+        assertTrue(outcome.isSuccess());
 
         assertTrue(
-            resultado.debeCambiarPassword()
+            outcome.getResult()
+                .orElseThrow()
+                .debeCambiarPassword()
         );
     }
 
     @Test
-    @DisplayName("Debe conservar el estado de contrasena actualizada")
-    void debeConservarPasswordActualizado() {
+    @DisplayName("Debe verificar hashes reales con costes anteriores")
+    void debeVerificarHashConCosteAnterior() {
 
         Usuario usuario = crearUsuario();
 
-        usuario.cambiarPasswordHash(
-            passwordEncoder.encode(PASSWORD)
-        );
+        PasswordEncoder encoderAnterior =
+            new BCryptPasswordEncoder(10);
 
-        guardarUsuario(usuario);
+        String hashAnterior =
+            encoderAnterior.encode(PASSWORD);
 
-        AuthResult resultado =
-            authProvider.autenticar(crearCredenciales());
+        usuario.cambiarPasswordHash(hashAnterior);
+
+        usuario = persistirYRecuperar(usuario);
+
+        AuthenticationOutcome outcome =
+            evaluarUsuario(usuario);
+
+        assertTrue(outcome.isSuccess());
 
         assertFalse(
-            resultado.debeCambiarPassword()
+            outcome.getResult()
+                .orElseThrow()
+                .debeCambiarPassword()
+        );
+
+        assertTrue(
+            hashAnterior.equals(
+                usuario.getPasswordHash()
+            ),
+            "El proveedor no debe modificar el hash"
         );
     }
 
     @Test
-    @DisplayName("No debe modificar el usuario durante la autenticacion")
-    void noDebeModificarEstadoUsuario() {
+    @DisplayName("No debe modificar el estado persistente durante una evaluacion exitosa")
+    void noDebeModificarEstadoEnEvaluacionExitosa() {
+
+        Usuario usuario = crearUsuario();
+
+        usuario.registrarIntentoFallido();
+        usuario.registrarIntentoFallido();
+
+        usuario.bloquearHasta(
+            clock.instant().minusSeconds(60)
+        );
+
+        usuario = persistirYRecuperar(usuario);
+
+        var usuarioId = usuario.getId();
+
+        Instant bloqueoOriginal =
+            usuario.getBloqueadoHasta();
+
+        AuthenticationOutcome outcome =
+            evaluarUsuario(usuario);
+
+        assertTrue(outcome.isSuccess());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Usuario usuarioPersistido =
+            usuarioRepository.findById(usuarioId)
+                .orElseThrow();
+
+        assertAll(
+            () -> assertEquals(
+                2,
+                usuarioPersistido.getIntentosFallidos()
+            ),
+            () -> assertEquals(
+                bloqueoOriginal,
+                usuarioPersistido.getBloqueadoHasta()
+            ),
+            () -> assertNull(
+                usuarioPersistido.getUltimoAcceso()
+            ),
+            () -> assertTrue(
+                usuarioPersistido.isActivo()
+            )
+        );
+    }
+
+    @Test
+    @DisplayName("No debe persistir incrementos ante contrasenas incorrectas")
+    void noDebePersistirIncrementosFallidos() {
 
         Usuario usuario = crearUsuario();
 
         usuario.registrarIntentoFallido();
 
-        UUID usuarioId = guardarUsuario(usuario);
+        usuario = persistirYRecuperar(usuario);
 
-        authProvider.autenticar(crearCredenciales());
+        var usuarioId = usuario.getId();
+
+        AuthenticationOutcome outcome =
+            authProvider.evaluarCredenciales(
+                new AuthCredentials(
+                    CORREO,
+                    PASSWORD_INCORRECTO
+                ),
+                usuario,
+                clock.instant()
+            );
+
+        comprobarRechazo(
+            AuthenticationStatus.INVALID_CREDENTIALS,
+            outcome
+        );
 
         entityManager.flush();
         entityManager.clear();
 
-        Usuario recuperado = usuarioRepository
-            .findById(usuarioId)
-            .orElseThrow();
+        Usuario usuarioPersistido =
+            usuarioRepository.findById(usuarioId)
+                .orElseThrow();
 
         assertAll(
             () -> assertEquals(
                 1,
-                recuperado.getIntentosFallidos()
+                usuarioPersistido.getIntentosFallidos()
             ),
             () -> assertNull(
-                recuperado.getUltimoAcceso()
+                usuarioPersistido.getBloqueadoHasta()
             ),
-            () -> assertTrue(
-                recuperado.isActivo()
+            () -> assertNull(
+                usuarioPersistido.getUltimoAcceso()
             )
-        );
-    }
-
-    @Test
-    @DisplayName("No debe incrementar intentos fallidos en SPEC-003")
-    void noDebeIncrementarIntentosFallidos() {
-
-        UUID usuarioId =
-            guardarUsuario(crearUsuario());
-
-        comprobarRechazo(
-            new AuthCredentials(
-                CORREO,
-                "Password-incorrecto"
-            )
-        );
-
-        entityManager.clear();
-
-        Usuario recuperado = usuarioRepository
-            .findById(usuarioId)
-            .orElseThrow();
-
-        assertEquals(
-            0,
-            recuperado.getIntentosFallidos()
         );
     }
 
@@ -346,7 +473,7 @@ class LocalAuthProviderIntegrationTest
         Usuario usuario = new Usuario(
             CEDULA,
             "Usuario",
-            "Prueba",
+            "Integracion",
             CORREO,
             passwordEncoder.encode(PASSWORD),
             clock.instant()
@@ -354,7 +481,23 @@ class LocalAuthProviderIntegrationTest
 
         usuario.asignarRol(Rol.ESTUDIANTE);
 
-        return usuario;
+        return persistirYRecuperar(usuario);
+    }
+
+    private Usuario persistirYRecuperar(
+        Usuario usuario
+    ) {
+
+        Usuario usuarioGuardado =
+            usuarioRepository.saveAndFlush(usuario);
+
+        var usuarioId = usuarioGuardado.getId();
+
+        entityManager.clear();
+
+        return usuarioRepository
+            .findByIdWithRoles(usuarioId)
+            .orElseThrow();
     }
 
     private AuthCredentials crearCredenciales() {
@@ -365,31 +508,31 @@ class LocalAuthProviderIntegrationTest
         );
     }
 
-    private UUID guardarUsuario(Usuario usuario) {
+    private AuthenticationOutcome evaluarUsuario(
+        Usuario usuario
+    ) {
 
-        Usuario persistido =
-            usuarioRepository.saveAndFlush(usuario);
-
-        UUID usuarioId = persistido.getId();
-
-        entityManager.clear();
-
-        return usuarioId;
+        return authProvider.evaluarCredenciales(
+            crearCredenciales(),
+            usuario,
+            clock.instant()
+        );
     }
 
     private void comprobarRechazo(
-        AuthCredentials credentials
+        AuthenticationStatus status,
+        AuthenticationOutcome outcome
     ) {
 
-        InvalidCredentialsException exception =
-            assertThrows(
-                InvalidCredentialsException.class,
-                () -> authProvider.autenticar(credentials)
-            );
-
-        assertEquals(
-            MENSAJE_ERROR,
-            exception.getMessage()
+        assertAll(
+            () -> assertFalse(outcome.isSuccess()),
+            () -> assertEquals(
+                status,
+                outcome.getStatus()
+            ),
+            () -> assertTrue(
+                outcome.getResult().isEmpty()
+            )
         );
     }
 }
