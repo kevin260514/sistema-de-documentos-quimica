@@ -78,6 +78,17 @@
             <scope>test</scope>
         </dependency>
 
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- Sprint 3 (verificacion de la firma del aval): agregar PDFBox y BouncyCastle -->
         <!-- Sprint 2 (aval en PDF): agregar thymeleaf + openhtmltopdf -->
     </dependencies>
