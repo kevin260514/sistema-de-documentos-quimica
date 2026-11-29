@@ -11,6 +11,9 @@ import jakarta.persistence.EntityManager;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -42,6 +45,8 @@ class ParametroSistemaRepositoryTest
     @Autowired
     private EntityManager entityManager;
 
+    // Recuperacion de parametros
+
     @Test
     @DisplayName("Debe recuperar el parametro INTENTOS_BLOQUEO")
     void debeRecuperarIntentosBloqueo() {
@@ -54,9 +59,16 @@ class ParametroSistemaRepositoryTest
                 INTENTOS_BLOQUEO,
                 parametro.getClave()
             ),
-            () -> assertEquals("5", parametro.getValor()),
-            () -> assertNotNull(parametro.getDescripcion()),
-            () -> assertNotNull(parametro.getActualizadoEn())
+            () -> assertEquals(
+                "5",
+                parametro.getValor()
+            ),
+            () -> assertNotNull(
+                parametro.getDescripcion()
+            ),
+            () -> assertNotNull(
+                parametro.getActualizadoEn()
+            )
         );
     }
 
@@ -72,8 +84,13 @@ class ParametroSistemaRepositoryTest
                 BLOQUEO_MIN,
                 parametro.getClave()
             ),
-            () -> assertEquals("15", parametro.getValor()),
-            () -> assertNotNull(parametro.getDescripcion())
+            () -> assertEquals(
+                "15",
+                parametro.getValor()
+            ),
+            () -> assertNotNull(
+                parametro.getDescripcion()
+            )
         );
     }
 
@@ -83,13 +100,19 @@ class ParametroSistemaRepositoryTest
 
         assertAll(
             () -> assertTrue(
-                parametroRepository.existsById(INTENTOS_BLOQUEO)
+                parametroRepository.existsById(
+                    INTENTOS_BLOQUEO
+                )
             ),
             () -> assertTrue(
-                parametroRepository.existsById(BLOQUEO_MIN)
+                parametroRepository.existsById(
+                    BLOQUEO_MIN
+                )
             ),
             () -> assertFalse(
-                parametroRepository.existsById("INEXISTENTE")
+                parametroRepository.existsById(
+                    "INEXISTENTE"
+                )
             )
         );
     }
@@ -99,10 +122,13 @@ class ParametroSistemaRepositoryTest
     void debeDevolverOptionalVacio() {
 
         assertTrue(
-            parametroRepository.findById("INEXISTENTE")
+            parametroRepository
+                .findById("INEXISTENTE")
                 .isEmpty()
         );
     }
+
+    // Persistencia de parametros generales
 
     @Test
     @DisplayName("Debe persistir y recuperar un nuevo parametro")
@@ -120,6 +146,7 @@ class ParametroSistemaRepositoryTest
         );
 
         parametroRepository.saveAndFlush(parametro);
+
         entityManager.clear();
 
         ParametroSistema recuperado =
@@ -130,12 +157,17 @@ class ParametroSistemaRepositoryTest
                 PARAMETRO_PRUEBA,
                 recuperado.getClave()
             ),
-            () -> assertEquals("true", recuperado.getValor()),
+            () -> assertEquals(
+                "true",
+                recuperado.getValor()
+            ),
             () -> assertEquals(
                 "Parametro ficticio de prueba",
                 recuperado.getDescripcion()
             ),
-            () -> assertNull(recuperado.getActualizadoPor()),
+            () -> assertNull(
+                recuperado.getActualizadoPor()
+            ),
             () -> assertEquals(
                 fecha,
                 recuperado.getActualizadoEn()
@@ -156,12 +188,16 @@ class ParametroSistemaRepositoryTest
         );
 
         parametroRepository.saveAndFlush(parametro);
+
         entityManager.clear();
 
         assertNull(
-            buscarParametro(PARAMETRO_PRUEBA).getValor()
+            buscarParametro(PARAMETRO_PRUEBA)
+                .getValor()
         );
     }
+
+    // Actualizacion y trazabilidad
 
     @Test
     @DisplayName("Debe actualizar el valor de un parametro")
@@ -180,13 +216,17 @@ class ParametroSistemaRepositoryTest
         );
 
         parametroRepository.flush();
+
         entityManager.clear();
 
         ParametroSistema actualizado =
             buscarParametro(INTENTOS_BLOQUEO);
 
         assertAll(
-            () -> assertEquals("10", actualizado.getValor()),
+            () -> assertEquals(
+                "10",
+                actualizado.getValor()
+            ),
             () -> assertEquals(
                 fechaActualizacion,
                 actualizado.getActualizadoEn()
@@ -198,9 +238,11 @@ class ParametroSistemaRepositoryTest
     @DisplayName("Debe registrar el usuario responsable de la actualizacion")
     void debeRegistrarResponsableActualizacion() {
 
-        Usuario administrador = crearAdministrador();
+        Usuario administrador =
+            crearAdministrador();
 
-        UUID administradorId = administrador.getId();
+        UUID administradorId =
+            administrador.getId();
 
         ParametroSistema parametro =
             buscarParametro(BLOQUEO_MIN);
@@ -215,15 +257,20 @@ class ParametroSistemaRepositoryTest
         );
 
         parametroRepository.flush();
+
         entityManager.clear();
 
         ParametroSistema actualizado =
             buscarParametro(BLOQUEO_MIN);
 
+        assertNotNull(
+            actualizado.getActualizadoPor()
+        );
+
         assertAll(
-            () -> assertEquals("30", actualizado.getValor()),
-            () -> assertNotNull(
-                actualizado.getActualizadoPor()
+            () -> assertEquals(
+                "30",
+                actualizado.getValor()
             ),
             () -> assertEquals(
                 administradorId,
@@ -256,6 +303,7 @@ class ParametroSistemaRepositoryTest
         );
 
         parametroRepository.flush();
+
         entityManager.clear();
 
         ParametroSistema actualizado =
@@ -266,71 +314,14 @@ class ParametroSistemaRepositoryTest
                 nuevaDescripcion,
                 actualizado.getDescripcion()
             ),
-            () -> assertEquals("5", actualizado.getValor()),
+            () -> assertEquals(
+                "5",
+                actualizado.getValor()
+            ),
             () -> assertEquals(
                 fechaActualizacion,
                 actualizado.getActualizadoEn()
             )
-        );
-    }
-
-    @Test
-    @DisplayName("Debe rechazar un numero de intentos igual a cero")
-    void debeRechazarIntentosIgualesACero() {
-
-        comprobarValorInvalido(
-            INTENTOS_BLOQUEO,
-            "0"
-        );
-    }
-
-    @Test
-    @DisplayName("Debe rechazar un numero de intentos negativo")
-    void debeRechazarIntentosNegativos() {
-
-        comprobarValorInvalido(
-            INTENTOS_BLOQUEO,
-            "-5"
-        );
-    }
-
-    @Test
-    @DisplayName("Debe rechazar intentos superiores al limite smallint")
-    void debeRechazarIntentosFueraDeRango() {
-
-        comprobarValorInvalido(
-            INTENTOS_BLOQUEO,
-            "32768"
-        );
-    }
-
-    @Test
-    @DisplayName("Debe rechazar valores no numericos")
-    void debeRechazarValorNoNumerico() {
-
-        comprobarValorInvalido(
-            INTENTOS_BLOQUEO,
-            "abc"
-        );
-    }
-
-    @Test
-    @DisplayName("Debe rechazar una duracion de bloqueo igual a cero")
-    void debeRechazarDuracionIgualACero() {
-
-        comprobarValorInvalido(
-            BLOQUEO_MIN,
-            "0"
-        );
-    }
-
-    @Test
-    @DisplayName("Debe rechazar valores nulos en parametros de autenticacion")
-    void debeRechazarValorNuloEnParametroAuth() {
-
-        comprobarValorInvalido(
-            BLOQUEO_MIN,
-            null
         );
     }
 
@@ -342,7 +333,8 @@ class ParametroSistemaRepositoryTest
             buscarParametro(BLOQUEO_MIN);
 
         Instant fechaAnterior =
-            parametro.getActualizadoEn().minusSeconds(60);
+            parametro.getActualizadoEn()
+                .minusSeconds(60);
 
         assertThrows(
             IllegalArgumentException.class,
@@ -353,12 +345,184 @@ class ParametroSistemaRepositoryTest
             )
         );
 
-        assertEquals("15", parametro.getValor());
+        assertEquals(
+            "15",
+            parametro.getValor()
+        );
+    }
+
+    // V4: valores permitidos para P09
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "3",
+        "5",
+        "7",
+        "10",
+        "00005"
+    })
+    @DisplayName("Debe persistir valores validos para INTENTOS_BLOQUEO")
+    void debePersistirIntentosValidos(
+        String valor
+    ) {
+
+        comprobarValorValido(
+            INTENTOS_BLOQUEO,
+            valor
+        );
+    }
+
+    // V4: valores permitidos para P10
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "5",
+        "15",
+        "30",
+        "60",
+        "000000015"
+    })
+    @DisplayName("Debe persistir valores validos para BLOQUEO_MIN")
+    void debePersistirDuracionesValidas(
+        String valor
+    ) {
+
+        comprobarValorValido(
+            BLOQUEO_MIN,
+            valor
+        );
+    }
+
+    // V4: limites operativos P09
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "0",
+        "1",
+        "2",
+        "11",
+        "100",
+        "32767",
+        "32768",
+        "99999"
+    })
+    @DisplayName("Debe rechazar intentos fuera del rango operativo")
+    void debeRechazarIntentosFueraDeRango(
+        String valor
+    ) {
+
+        comprobarValorInvalido(
+            INTENTOS_BLOQUEO,
+            valor
+        );
+    }
+
+    // V4: limites operativos P10
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "0",
+        "1",
+        "4",
+        "61",
+        "120",
+        "999999999"
+    })
+    @DisplayName("Debe rechazar duraciones fuera del rango operativo")
+    void debeRechazarDuracionesFueraDeRango(
+        String valor
+    ) {
+
+        comprobarValorInvalido(
+            BLOQUEO_MIN,
+            valor
+        );
+    }
+
+    // V4: formatos invalidos P09
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {
+        " ",
+        " 5",
+        "5 ",
+        "-5",
+        "+5",
+        "5.0",
+        "abc",
+        "000005",
+        "5\n",
+        "\uFF15"
+    })
+    @DisplayName("Debe rechazar formatos invalidos para INTENTOS_BLOQUEO")
+    void debeRechazarFormatoInvalidoIntentos(
+        String valor
+    ) {
+
+        comprobarValorInvalido(
+            INTENTOS_BLOQUEO,
+            valor
+        );
+    }
+
+    // V4: formatos invalidos P10
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {
+        " ",
+        " 15",
+        "15 ",
+        "-15",
+        "+15",
+        "15.0",
+        "abc",
+        "0000000015",
+        "15\n",
+        "\uFF11\uFF15"
+    })
+    @DisplayName("Debe rechazar formatos invalidos para BLOQUEO_MIN")
+    void debeRechazarFormatoInvalidoDuracion(
+        String valor
+    ) {
+
+        comprobarValorInvalido(
+            BLOQUEO_MIN,
+            valor
+        );
+    }
+
+    // Independencia de los parametros generales
+
+    @Test
+    @DisplayName("Los limites de autenticacion no deben afectar parametros generales")
+    void noDebeRestringirParametrosGenerales() {
+
+        ParametroSistema parametro = new ParametroSistema(
+            PARAMETRO_PRUEBA,
+            "99999999999999999999",
+            "Parametro general fuera de los rangos de autenticacion",
+            null,
+            Instant.now()
+        );
+
+        parametroRepository.saveAndFlush(parametro);
+
+        entityManager.clear();
+
+        assertEquals(
+            "99999999999999999999",
+            buscarParametro(PARAMETRO_PRUEBA)
+                .getValor()
+        );
     }
 
     // Metodos auxiliares
 
-    private ParametroSistema buscarParametro(String clave) {
+    private ParametroSistema buscarParametro(
+        String clave
+    ) {
 
         return parametroRepository.findById(clave)
             .orElseThrow();
@@ -367,14 +531,43 @@ class ParametroSistemaRepositoryTest
     private Instant siguienteFechaActualizacion(
         ParametroSistema parametro
     ) {
+
         return parametro.getActualizadoEn()
             .plusSeconds(60);
+    }
+
+    private void comprobarValorValido(
+        String clave,
+        String valor
+    ) {
+
+        ParametroSistema parametro =
+            buscarParametro(clave);
+
+        parametro.actualizarValor(
+            valor,
+            null,
+            siguienteFechaActualizacion(parametro)
+        );
+
+        parametroRepository.flush();
+
+        entityManager.clear();
+
+        ParametroSistema actualizado =
+            buscarParametro(clave);
+
+        assertEquals(
+            valor,
+            actualizado.getValor()
+        );
     }
 
     private void comprobarValorInvalido(
         String clave,
         String valor
     ) {
+
         ParametroSistema parametro =
             buscarParametro(clave);
 
