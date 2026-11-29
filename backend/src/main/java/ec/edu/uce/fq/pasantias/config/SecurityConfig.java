@@ -18,33 +18,76 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private static final int BCRYPT_COST = 12;
+
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http)
+            throws Exception {
+
         http
-            .csrf(AbstractHttpConfigurer::disable)           // API stateless con JWT
+            .csrf(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
-            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(
+                    SessionCreationPolicy.STATELESS
+                )
+            )
+
+            .exceptionHandling(exception -> exception
+                .authenticationEntryPoint(
+                    new HttpStatusEntryPoint(
+                        HttpStatus.UNAUTHORIZED
+                    )
+                )
+            )
+
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
-                .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers("/api/docs/**", "/api/swagger-ui/**", "/api/swagger-ui.html").permitAll()
-                .anyRequest().authenticated());
-        // TODO Sprint 0/1: agregar aqui el filtro JWT (JwtAuthenticationFilter).
+
+                .requestMatchers(
+                    "/actuator/health/**",
+                    "/actuator/info"
+                ).permitAll()
+
+                .requestMatchers(
+                    "/api/auth/**"
+                ).permitAll()
+
+                .requestMatchers(
+                    "/api/docs/**",
+                    "/api/swagger-ui/**",
+                    "/api/swagger-ui.html"
+                ).permitAll()
+
+                .anyRequest().authenticated()
+            );
+
+        // TODO SPEC-005: incorporar validacion de JWT.
+
         return http.build();
     }
 
+    /**
+     * Configura el algoritmo de hashing de contrasenas.
+     */
     @Bean
     PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+
+        return new BCryptPasswordEncoder(BCRYPT_COST);
     }
 
-    /** Marcador de posicion: se reemplaza por la lectura real de usuarios en el Sprint 1. */
+    /**
+     * Configuracion provisional del mecanismo
+     * UserDetailsService.
+     */
     @Bean
     UserDetailsService userDetailsService() {
+
         return username -> {
-            throw new UsernameNotFoundException("Aun no hay usuarios configurados: " + username);
+            throw new UsernameNotFoundException(
+                "Credenciales invalidas"
+            );
         };
     }
 }
