@@ -1,3 +1,4 @@
+
 spring:
   application:
     name: pasantias-fq
@@ -10,7 +11,7 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate        # el esquema lo controla Flyway, nunca Hibernate
+      ddl-auto: validate
 
   flyway:
     enabled: true
@@ -45,7 +46,7 @@ management:
         enabled: true
   health:
     mail:
-      enabled: false            # que un fallo de correo no tumbe el healthcheck
+      enabled: false
 
 springdoc:
   api-docs:
@@ -55,9 +56,11 @@ springdoc:
 
 app:
   jwt:
-    # Obligatorio también en desarrollo; sin secreto de respaldo.
     secret: ${JWT_SECRET}
     expiracion-minutos: ${JWT_EXPIRACION_MINUTOS:15}
+    issuer: ${JWT_ISSUER:pasantias-fq}
+    audience: ${JWT_AUDIENCE:pasantias-fq-api}
+
   storage:
     path: ${STORAGE_PATH:./data/archivos}
     max-archivo-mb: ${MAX_ARCHIVO_MB:10}
