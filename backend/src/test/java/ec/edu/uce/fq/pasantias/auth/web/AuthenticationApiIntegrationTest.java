@@ -1,0 +1,559 @@
+
+
+package ec.edu.uce.fq.pasantias.auth.web;
+
+import ec.edu.uce.fq.pasantias.auth.cookie.RefreshTokenCookieService;
+import ec.edu.uce.fq.pasantias.auth.persistence.RefreshTokenRepository;
+import ec.edu.uce.fq.pasantias.persistence.JpaIntegrationTestSupport;
+import ec.edu.uce.fq.pasantias.usuario.Rol;
+import ec.edu.uce.fq.pasantias.usuario.Usuario;
+import ec.edu.uce.fq.pasantias.usuario.UsuarioRepository;
+
+import jakarta.servlet.http.Cookie;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.FilterChainProxy;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.time.Clock;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@TestPropertySource(properties = {
+    "app.security.auth-api-enabled=true",
+    "app.security.allowed-origins=https://localhost:8443",
+    "app.refresh-token.cleanup-cron=-"
+})
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+class AuthenticationApiIntegrationTest
+        extends JpaIntegrationTestSupport {
+
+    private static final String BASE = "/api/auth";
+
+    private static final String ORIGIN =
+        "https://localhost:8443";
+
+    private static final String PASSWORD =
+        "Api-integration-password-2026";
+
+    private static final String NEW_PASSWORD =
+        "Api-updated-password-2026";
+
+    @Autowired
+    private WebApplicationContext context;
+
+    @Autowired
+    private FilterChainProxy securityFilterChain;
+
+    @Autowired
+    private UsuarioRepository usuarios;
+
+    @Autowired
+    private RefreshTokenRepository tokens;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private Clock clock;
+
+    private MockMvc mvc;
+
+    private TransactionTemplate transaction;
+
+    private UUID usuarioId;
+
+    private String correo;
+
+    // =====================================================
+    // TEST SETUP
+    // =====================================================
+
+    @BeforeEach
+    void prepararPrueba() {
+
+        mvc = MockMvcBuilders
+            .webAppContextSetup(context)
+            .addFilters(securityFilterChain)
+            .build();
+
+        transaction =
+            new TransactionTemplate(transactionManager);
+
+        correo = "api-" + UUID.randomUUID()
+            + "@example.com";
+
+        usuarioId = transaction.execute(status -> {
+
+            Usuario usuario = new Usuario(
+                "0000000096",
+                "Usuario",
+                "API",
+                correo,
+                passwordEncoder.encode(PASSWORD),
+                clock.instant()
+            );
+
+            usuario.asignarRol(Rol.ESTUDIANTE);
+
+            return usuarios.saveAndFlush(usuario)
+                .getId();
+        });
+    }
+
+    // =====================================================
+    // TEST CLEANUP
+    // =====================================================
+
+    @AfterEach
+    void limpiarPrueba() {
+
+        if (usuarioId == null) {
+            return;
+        }
+
+        transaction.executeWithoutResult(status -> {
+
+            jdbcTemplate.update(
+                "DELETE FROM refresh_token WHERE usuario_id = ?",
+                usuarioId
+            );
+
+            usuarios.deleteById(usuarioId);
+            usuarios.flush();
+        });
+    }
+
+    // =====================================================
+    // CSRF PROTECTION
+    // =====================================================
+
+    @Test
+    void debeRechazarLoginSinCsrf() throws Exception {
+
+        mvc.perform(
+            post(BASE + "/login")
+                .secure(true)
+                .header(HttpHeaders.ORIGIN, ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(loginBody(PASSWORD))
+        )
+        .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void debeRechazarOrigenNoAutorizado()
+            throws Exception {
+
+        CsrfData csrf = obtenerCsrf();
+
+        mvc.perform(
+            post(BASE + "/login")
+                .secure(true)
+                .cookie(csrf.cookie())
+                .header(csrf.header(), csrf.token())
+                .header(
+                    HttpHeaders.ORIGIN,
+                    "https://untrusted.example"
+                )
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(loginBody(PASSWORD))
+        )
+        .andExpect(status().isForbidden());
+    }
+
+    // =====================================================
+    // LOGIN
+    // =====================================================
+
+    @Test
+    void debeIniciarSesionCorrectamente()
+            throws Exception {
+
+        SessionData sesion = iniciarSesion();
+
+        assertFalse(
+            sesion.accessToken().isBlank()
+        );
+
+        assertFalse(
+            sesion.refreshCookie().getValue().isBlank()
+        );
+
+        mvc.perform(
+            get(BASE + "/me")
+                .secure(true)
+                .header(
+                    HttpHeaders.AUTHORIZATION,
+                    "Bearer " + sesion.accessToken()
+                )
+        )
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.usuarioId")
+            .value(usuarioId.toString()))
+        .andExpect(jsonPath("$.roles[0]")
+            .value("ESTUDIANTE"))
+        .andExpect(jsonPath("$.debeCambiarPassword")
+            .value(true));
+    }
+
+    @Test
+    void debeRechazarCredencialesIncorrectas()
+            throws Exception {
+
+        CsrfData csrf = obtenerCsrf();
+
+        mvc.perform(
+            post(BASE + "/login")
+                .secure(true)
+                .cookie(csrf.cookie())
+                .header(csrf.header(), csrf.token())
+                .header(HttpHeaders.ORIGIN, ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    loginBody("Incorrect-password-2026")
+                )
+        )
+        .andExpect(status().isUnauthorized());
+
+        transaction.executeWithoutResult(status -> {
+
+            assertTrue(
+                tokens.findByUsuario_Id(usuarioId)
+                    .isEmpty()
+            );
+
+            assertEquals(
+                1,
+                usuarios.findById(usuarioId)
+                    .orElseThrow()
+                    .getIntentosFallidos()
+            );
+        });
+    }
+
+    // =====================================================
+    // SESSION REFRESH
+    // =====================================================
+
+    @Test
+    void debeRotarRefreshToken() throws Exception {
+
+        SessionData inicial = iniciarSesion();
+
+        CsrfData csrf = obtenerCsrf();
+
+        MvcResult resultado = mvc.perform(
+            post(BASE + "/refresh")
+                .secure(true)
+                .cookie(
+                    csrf.cookie(),
+                    inicial.refreshCookie()
+                )
+                .header(csrf.header(), csrf.token())
+                .header(HttpHeaders.ORIGIN, ORIGIN)
+        )
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.accessToken").isNotEmpty())
+        .andReturn();
+
+        Cookie renovada = extraerCookie(
+            resultado,
+            RefreshTokenCookieService.COOKIE_NAME
+        );
+
+        assertNotEquals(
+            inicial.refreshCookie().getValue(),
+            renovada.getValue()
+        );
+    }
+
+    // =====================================================
+    // LOGOUT AND JWT REVOCATION
+    // =====================================================
+
+    @Test
+    void logoutDebeInvalidarAccessToken()
+            throws Exception {
+
+        SessionData sesion = iniciarSesion();
+
+        CsrfData csrf = obtenerCsrf();
+
+        mvc.perform(
+            post(BASE + "/logout")
+                .secure(true)
+                .cookie(
+                    csrf.cookie(),
+                    sesion.refreshCookie()
+                )
+                .header(csrf.header(), csrf.token())
+                .header(HttpHeaders.ORIGIN, ORIGIN)
+                .header(
+                    HttpHeaders.AUTHORIZATION,
+                    "Bearer " + sesion.accessToken()
+                )
+        )
+        .andExpect(status().isNoContent());
+
+        mvc.perform(
+            get(BASE + "/me")
+                .secure(true)
+                .header(
+                    HttpHeaders.AUTHORIZATION,
+                    "Bearer " + sesion.accessToken()
+                )
+        )
+        .andExpect(status().isUnauthorized());
+    }
+
+    // =====================================================
+    // PASSWORD CHANGE
+    // =====================================================
+
+    @Test
+    void cambioPasswordDebeInvalidarSesion()
+            throws Exception {
+
+        SessionData sesion = iniciarSesion();
+
+        CsrfData csrf = obtenerCsrf();
+
+        String body = """
+            {
+                "actual": "%s",
+                "nueva": "%s"
+            }
+            """.formatted(PASSWORD, NEW_PASSWORD);
+
+        mvc.perform(
+            post(BASE + "/change-password")
+                .secure(true)
+                .cookie(
+                    csrf.cookie(),
+                    sesion.refreshCookie()
+                )
+                .header(csrf.header(), csrf.token())
+                .header(HttpHeaders.ORIGIN, ORIGIN)
+                .header(
+                    HttpHeaders.AUTHORIZATION,
+                    "Bearer " + sesion.accessToken()
+                )
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+        )
+        .andExpect(status().isNoContent());
+
+        mvc.perform(
+            get(BASE + "/me")
+                .secure(true)
+                .header(
+                    HttpHeaders.AUTHORIZATION,
+                    "Bearer " + sesion.accessToken()
+                )
+        )
+        .andExpect(status().isUnauthorized());
+
+        transaction.executeWithoutResult(status -> {
+
+            Usuario usuario = usuarios
+                .findById(usuarioId)
+                .orElseThrow();
+
+            assertTrue(
+                passwordEncoder.matches(
+                    NEW_PASSWORD,
+                    usuario.getPasswordHash()
+                )
+            );
+
+            assertFalse(
+                usuario.isDebeCambiarPassword()
+            );
+        });
+    }
+
+    // =====================================================
+    // TEST HELPERS
+    // =====================================================
+
+    private SessionData iniciarSesion()
+            throws Exception {
+
+        CsrfData csrf = obtenerCsrf();
+
+        MvcResult resultado = mvc.perform(
+            post(BASE + "/login")
+                .secure(true)
+                .cookie(csrf.cookie())
+                .header(csrf.header(), csrf.token())
+                .header(HttpHeaders.ORIGIN, ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(loginBody(PASSWORD))
+        )
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.accessToken").isNotEmpty())
+        .andReturn();
+
+        String jwt = extraerCampo(
+            resultado.getResponse().getContentAsString(),
+            "accessToken"
+        );
+
+        Cookie refresh = extraerCookie(
+            resultado,
+            RefreshTokenCookieService.COOKIE_NAME
+        );
+
+        return new SessionData(jwt, refresh);
+    }
+
+    private CsrfData obtenerCsrf() throws Exception {
+
+        MvcResult resultado = mvc.perform(
+            get(BASE + "/csrf")
+                .secure(true)
+        )
+        .andExpect(status().isOk())
+        .andReturn();
+
+        String body =
+            resultado.getResponse().getContentAsString();
+
+        return new CsrfData(
+            extraerCampo(body, "headerName"),
+            extraerCampo(body, "token"),
+            extraerCookie(
+                resultado,
+                "__Secure-auth_csrf"
+            )
+        );
+    }
+
+    private String loginBody(String password) {
+
+        return """
+            {
+                "correo": "%s",
+                "password": "%s"
+            }
+            """.formatted(correo, password);
+    }
+
+    // =====================================================
+    // COOKIE SECURITY VALIDATION
+    // =====================================================
+
+    private Cookie extraerCookie(
+        MvcResult resultado,
+        String nombre
+    ) {
+
+        Cookie cookie = resultado.getResponse()
+            .getCookie(nombre);
+
+        assertNotNull(
+            cookie,
+            "Missing expected cookie: " + nombre
+        );
+
+        assertNotNull(
+            cookie.getValue(),
+            "Cookie value must not be null"
+        );
+
+        assertFalse(
+            cookie.getValue().isBlank(),
+            "Cookie value must not be empty"
+        );
+
+        assertTrue(
+            cookie.getSecure(),
+            "Cookie must be Secure: " + nombre
+        );
+
+        assertTrue(
+            cookie.isHttpOnly(),
+            "Cookie must be HttpOnly: " + nombre
+        );
+
+        assertEquals(
+            BASE,
+            cookie.getPath(),
+            "Invalid cookie path: " + nombre
+        );
+
+        assertEquals(
+            "Strict",
+            cookie.getAttribute("SameSite"),
+            "Cookie must use SameSite=Strict: " + nombre
+        );
+
+        return cookie;
+    }
+
+    // =====================================================
+    // JSON RESPONSE EXTRACTION
+    // =====================================================
+
+    private String extraerCampo(
+        String json,
+        String campo
+    ) {
+
+        Pattern pattern = Pattern.compile(
+            "\"" + Pattern.quote(campo)
+                + "\"\\s*:\\s*\"([^\"]+)\""
+        );
+
+        var matcher = pattern.matcher(json);
+
+        assertTrue(
+            matcher.find(),
+            "Missing expected response field: " + campo
+        );
+
+        return matcher.group(1);
+    }
+
+    // =====================================================
+    // INTERNAL TEST MODELS
+    // =====================================================
+
+    private record CsrfData(
+        String header,
+        String token,
+        Cookie cookie
+    ) {}
+
+    private record SessionData(
+        String accessToken,
+        Cookie refreshCookie
+    ) {}
+}
