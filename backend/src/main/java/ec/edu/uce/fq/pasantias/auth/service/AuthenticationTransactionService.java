@@ -1,10 +1,13 @@
 
+
 package ec.edu.uce.fq.pasantias.auth.service;
 
 import ec.edu.uce.fq.pasantias.auth.model.AuthCredentials;
 import ec.edu.uce.fq.pasantias.auth.model.AuthParameters;
 import ec.edu.uce.fq.pasantias.auth.model.AuthenticationOutcome;
 import ec.edu.uce.fq.pasantias.auth.model.AuthenticationStatus;
+import ec.edu.uce.fq.pasantias.auth.model.RefreshTokenResult;
+import ec.edu.uce.fq.pasantias.auth.model.SessionAuthenticationOutcome;
 import ec.edu.uce.fq.pasantias.auth.provider.AuthProvider;
 import ec.edu.uce.fq.pasantias.usuario.Usuario;
 import ec.edu.uce.fq.pasantias.usuario.UsuarioRepository;
@@ -17,13 +20,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
 
-/**
- * Gestiona las operaciones transaccionales
- * asociadas a la autenticacion.
- *
- * Aplica limites operativos de espera para
- * evitar bloqueos prolongados en PostgreSQL.
- */
 @Service
 public class AuthenticationTransactionService {
 
@@ -37,12 +33,15 @@ public class AuthenticationTransactionService {
 
     private final Clock clock;
 
+    private final RefreshTokenIssuer refreshTokenIssuer;
+
     public AuthenticationTransactionService(
         UsuarioRepository usuarioRepository,
         AuthProvider authProvider,
         AuthParameterService authParameterService,
         AuthenticationLockPolicy authenticationLockPolicy,
-        Clock clock
+        Clock clock,
+        RefreshTokenIssuer refreshTokenIssuer
     ) {
 
         this.usuarioRepository = Objects.requireNonNull(
@@ -69,24 +68,94 @@ public class AuthenticationTransactionService {
             clock,
             "clock"
         );
+
+        this.refreshTokenIssuer = Objects.requireNonNull(
+            refreshTokenIssuer,
+            "refreshTokenIssuer"
+        );
     }
 
+    // ========================================================
+    // CREDENTIAL AUTHENTICATION
+    // ========================================================
+
     /**
-     * Ejecuta una autenticacion dentro de una
-     * transaccion independiente.
-     *
-     * Los rechazos esperados se devuelven como
-     * resultados internos, evitando un rollback
-     * involuntario de los intentos fallidos.
-     *
-     * Los errores de infraestructura se propagan
-     * y provocan el rollback de la transaccion.
+     * Conserva el flujo de autenticacion de SPEC-004.
      */
     @Transactional(
         propagation = Propagation.REQUIRES_NEW,
-        timeout = AuthenticationLockPolicy.TRANSACTION_TIMEOUT_SECONDS
+        timeout =
+            AuthenticationLockPolicy.TRANSACTION_TIMEOUT_SECONDS
     )
     public AuthenticationOutcome autenticar(
+        AuthCredentials credentials
+    ) {
+
+        return ejecutarAutenticacion(
+            credentials
+        ).outcome();
+    }
+
+    // ========================================================
+    // AUTHENTICATION AND SESSION ISSUANCE
+    // ========================================================
+
+    /**
+     * Verifica credenciales y emite el refresh token
+     * dentro de una misma transaccion.
+     *
+     * El bloqueo del usuario permanece activo durante
+     * la emision de la sesion.
+     */
+    @Transactional(
+        propagation = Propagation.REQUIRES_NEW,
+        timeout =
+            AuthenticationLockPolicy.TRANSACTION_TIMEOUT_SECONDS
+    )
+    public SessionAuthenticationOutcome autenticarYEmitirSesion(
+        AuthCredentials credentials,
+        String ip
+    ) {
+
+        AuthenticationContext context =
+            ejecutarAutenticacion(credentials);
+
+        AuthenticationOutcome outcome =
+            context.outcome();
+
+        if (!outcome.isSuccess()) {
+
+            return SessionAuthenticationOutcome.fallido(
+                outcome
+            );
+        }
+
+        Usuario usuario = context.usuario();
+
+        if (usuario == null) {
+
+            throw new IllegalStateException(
+                "Contexto de autenticacion inconsistente"
+            );
+        }
+
+        RefreshTokenResult refreshToken =
+            refreshTokenIssuer.emitirTokenInicial(
+                usuario,
+                ip
+            );
+
+        return SessionAuthenticationOutcome.exitoso(
+            outcome,
+            refreshToken
+        );
+    }
+
+    // ========================================================
+    // SHARED AUTHENTICATION FLOW
+    // ========================================================
+
+    private AuthenticationContext ejecutarAutenticacion(
         AuthCredentials credentials
     ) {
 
@@ -95,11 +164,15 @@ public class AuthenticationTransactionService {
             "credentials"
         );
 
-        if (!authProvider
-                .validarCredenciales(credentials)) {
+        if (!authProvider.validarCredenciales(
+                credentials
+            )) {
 
-            return AuthenticationOutcome.failure(
-                AuthenticationStatus.INVALID_PASSWORD_FORMAT
+            return new AuthenticationContext(
+                AuthenticationOutcome.failure(
+                    AuthenticationStatus.INVALID_PASSWORD_FORMAT
+                ),
+                null
             );
         }
 
@@ -125,16 +198,29 @@ public class AuthenticationTransactionService {
 
         if (usuario == null) {
 
-            return outcome;
+            return new AuthenticationContext(
+                outcome,
+                null
+            );
         }
 
-        return procesarResultado(
-            usuario,
-            outcome,
-            parametros,
-            ahora
+        AuthenticationOutcome resultado =
+            procesarResultado(
+                usuario,
+                outcome,
+                parametros,
+                ahora
+            );
+
+        return new AuthenticationContext(
+            resultado,
+            usuario
         );
     }
+
+    // ========================================================
+    // AUTHENTICATION OUTCOME PROCESSING
+    // ========================================================
 
     private AuthenticationOutcome procesarResultado(
         Usuario usuario,
@@ -169,7 +255,9 @@ public class AuthenticationTransactionService {
         Instant ahora
     ) {
 
-        usuario.registrarAccesoExitoso(ahora);
+        usuario.registrarAccesoExitoso(
+            ahora
+        );
 
         return outcome;
     }
@@ -218,6 +306,32 @@ public class AuthenticationTransactionService {
                 && !usuario.estaBloqueado(ahora)) {
 
             usuario.desbloquear();
+        }
+    }
+
+    // ========================================================
+    // INTERNAL AUTHENTICATION CONTEXT
+    // ========================================================
+
+    private record AuthenticationContext(
+
+        AuthenticationOutcome outcome,
+
+        Usuario usuario
+
+    ) {
+
+        private AuthenticationContext {
+
+            Objects.requireNonNull(
+                outcome,
+                "outcome"
+            );
+        }
+
+        @Override
+        public String toString() {
+            return "AuthenticationContext[REDACTED]";
         }
     }
 }
