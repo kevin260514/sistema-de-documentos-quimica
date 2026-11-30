@@ -64,3 +64,6 @@ docker-compose.override.yml
 *.tmp
 *.swp
 *.bak
+
+# Local TLS configuration
+/infra/tls/

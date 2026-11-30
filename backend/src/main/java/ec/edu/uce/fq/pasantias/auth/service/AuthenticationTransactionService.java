@@ -1,5 +1,4 @@
 
-
 package ec.edu.uce.fq.pasantias.auth.service;
 
 import ec.edu.uce.fq.pasantias.auth.model.AuthCredentials;
@@ -24,15 +23,10 @@ import java.util.Objects;
 public class AuthenticationTransactionService {
 
     private final UsuarioRepository usuarioRepository;
-
     private final AuthProvider authProvider;
-
     private final AuthParameterService authParameterService;
-
     private final AuthenticationLockPolicy authenticationLockPolicy;
-
     private final Clock clock;
-
     private final RefreshTokenIssuer refreshTokenIssuer;
 
     public AuthenticationTransactionService(
@@ -43,7 +37,6 @@ public class AuthenticationTransactionService {
         Clock clock,
         RefreshTokenIssuer refreshTokenIssuer
     ) {
-
         this.usuarioRepository = Objects.requireNonNull(
             usuarioRepository,
             "usuarioRepository"
@@ -80,7 +73,8 @@ public class AuthenticationTransactionService {
     // ========================================================
 
     /**
-     * Conserva el flujo de autenticacion de SPEC-004.
+     * Preserves the independent authentication flow
+     * introduced in SPEC-004.
      */
     @Transactional(
         propagation = Propagation.REQUIRES_NEW,
@@ -90,7 +84,6 @@ public class AuthenticationTransactionService {
     public AuthenticationOutcome autenticar(
         AuthCredentials credentials
     ) {
-
         return ejecutarAutenticacion(
             credentials
         ).outcome();
@@ -101,14 +94,14 @@ public class AuthenticationTransactionService {
     // ========================================================
 
     /**
-     * Verifica credenciales y emite el refresh token
-     * dentro de una misma transaccion.
+     * Authenticates credentials and issues the initial
+     * refresh token within the session transaction.
      *
-     * El bloqueo del usuario permanece activo durante
-     * la emision de la sesion.
+     * The transaction is shared with SessionService
+     * to ensure atomic session issuance.
      */
     @Transactional(
-        propagation = Propagation.REQUIRES_NEW,
+        propagation = Propagation.REQUIRED,
         timeout =
             AuthenticationLockPolicy.TRANSACTION_TIMEOUT_SECONDS
     )
@@ -314,11 +307,8 @@ public class AuthenticationTransactionService {
     // ========================================================
 
     private record AuthenticationContext(
-
         AuthenticationOutcome outcome,
-
         Usuario usuario
-
     ) {
 
         private AuthenticationContext {
