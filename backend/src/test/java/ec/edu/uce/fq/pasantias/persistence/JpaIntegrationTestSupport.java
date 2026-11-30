@@ -1,4 +1,5 @@
 
+
 package ec.edu.uce.fq.pasantias.persistence;
 
 import org.springframework.boot.test.context.SpringBootTest;
@@ -8,12 +9,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.security.SecureRandom;
+import java.util.Base64;
+
 @SpringBootTest
 @Transactional
 public abstract class JpaIntegrationTestSupport {
 
     private static final String POSTGRES_IMAGE =
         "postgres:16-alpine";
+
+    private static final String TEST_JWT_SECRET =
+        generarSecretoJwtPruebas();
 
     private static final PostgreSQLContainer POSTGRES =
         new PostgreSQLContainer(POSTGRES_IMAGE)
@@ -29,6 +36,7 @@ public abstract class JpaIntegrationTestSupport {
     static void configurarPropiedades(
         DynamicPropertyRegistry registry
     ) {
+
         registry.add(
             "spring.datasource.url",
             POSTGRES::getJdbcUrl
@@ -70,8 +78,33 @@ public abstract class JpaIntegrationTestSupport {
         );
 
         registry.add(
-            "JWT_SECRET",
-            () -> "clave-exclusiva-pruebas-integracion-jpa-2026"
+            "app.jwt.secret",
+            () -> TEST_JWT_SECRET
         );
+
+        registry.add(
+            "app.jwt.expiracion-minutos",
+            () -> 15
+        );
+
+        registry.add(
+            "app.jwt.issuer",
+            () -> "pasantias-fq-test"
+        );
+
+        registry.add(
+            "app.jwt.audience",
+            () -> "pasantias-fq-api-test"
+        );
+    }
+
+    private static String generarSecretoJwtPruebas() {
+
+        byte[] keyBytes = new byte[32];
+
+        new SecureRandom().nextBytes(keyBytes);
+
+        return Base64.getEncoder()
+            .encodeToString(keyBytes);
     }
 }
