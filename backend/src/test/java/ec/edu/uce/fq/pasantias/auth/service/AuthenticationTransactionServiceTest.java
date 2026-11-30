@@ -90,7 +90,8 @@ class AuthenticationTransactionServiceTest {
                 authProvider,
                 authParameterService,
                 authenticationLockPolicy,
-                Clock.fixed(AHORA, ZoneOffset.UTC)
+                Clock.fixed(AHORA, ZoneOffset.UTC),
+                org.mockito.Mockito.mock(RefreshTokenIssuer.class)
             );
     }
 

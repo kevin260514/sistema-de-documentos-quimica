@@ -1,10 +1,12 @@
 
+
 package ec.edu.uce.fq.pasantias.auth.service;
 
 import ec.edu.uce.fq.pasantias.auth.exception.InvalidCredentialsException;
 import ec.edu.uce.fq.pasantias.auth.model.AuthCredentials;
 import ec.edu.uce.fq.pasantias.auth.model.AuthResult;
 import ec.edu.uce.fq.pasantias.auth.model.AuthenticationOutcome;
+import ec.edu.uce.fq.pasantias.auth.model.SessionAuthenticationOutcome;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -15,8 +17,8 @@ import java.util.Objects;
 /**
  * Punto de entrada de autenticacion de la aplicacion.
  *
- * Coordina el proceso de autenticacion y comunica
- * su resultado una vez finalizada la transaccion.
+ * Coordina la autenticacion de credenciales y la
+ * emision inicial de sesiones.
  */
 @Service
 public class AuthenticationService {
@@ -34,17 +36,10 @@ public class AuthenticationService {
         );
     }
 
-    /**
-     * Autentica al usuario y devuelve su identidad
-     * verificada.
-     *
-     * No admite una transaccion externa activa,
-     * evitando conflictos entre transacciones
-     * que puedan mantener bloqueos sobre el usuario.
-     *
-     * Los rechazos se comunican despues de finalizar
-     * la transaccion independiente de autenticacion.
-     */
+    // =====================================================
+    // CREDENTIAL AUTHENTICATION
+    // =====================================================
+
     @Transactional(
         propagation = Propagation.NEVER
     )
@@ -73,5 +68,46 @@ public class AuthenticationService {
                     "Resultado de autenticacion inconsistente"
                 )
             );
+    }
+
+    // =====================================================
+    // AUTHENTICATION WITH SESSION ISSUANCE
+    // =====================================================
+
+    /**
+     * Autentica al usuario y establece una nueva sesion.
+     *
+     * La verificacion de credenciales y la persistencia
+     * del refresh token se ejecutan atomicamente dentro
+     * del servicio transaccional.
+     *
+     * Los rechazos se comunican despues de finalizar
+     * la transaccion, preservando los intentos fallidos.
+     */
+    @Transactional(
+        propagation = Propagation.NEVER
+    )
+    public SessionAuthenticationOutcome autenticarConSesion(
+        AuthCredentials credentials,
+        String ip
+    ) {
+
+        Objects.requireNonNull(
+            credentials,
+            "credentials"
+        );
+
+        SessionAuthenticationOutcome outcome =
+            transactionService.autenticarYEmitirSesion(
+                credentials,
+                ip
+            );
+
+        if (!outcome.esExitoso()) {
+
+            throw new InvalidCredentialsException();
+        }
+
+        return outcome;
     }
 }

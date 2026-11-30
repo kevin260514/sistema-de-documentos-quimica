@@ -1,7 +1,9 @@
+
 # Arranque completo del sistema:
-#   docker compose up --build                 (db + backend + frontend)
-#   docker compose --profile dev up --build   (ademas Mailpit, para ver los correos en desarrollo)
+#   docker compose up --build
+#   docker compose --profile dev up --build
 # Requiere un archivo .env (copiar de .env.example).
+
 name: pasantias-fq
 
 services:
@@ -28,15 +30,27 @@ services:
       DB_URL: jdbc:postgresql://db:5432/${DB_NAME}
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
+
+      # JWT access token configuration
       JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en el archivo .env}
       JWT_EXPIRACION_MINUTOS: ${JWT_EXPIRACION_MINUTOS:-15}
+
+      # Refresh token configuration - SPEC-006
+      REFRESH_TOKEN_EXPIRATION_HOURS: ${REFRESH_TOKEN_EXPIRATION_HOURS:-8}
+
+      # File storage configuration
       STORAGE_PATH: ${STORAGE_PATH:-/data/archivos}
       MAX_ARCHIVO_MB: ${MAX_ARCHIVO_MB:-10}
+
+      # Mail configuration
       MAIL_HOST: ${MAIL_HOST:-mailpit}
       MAIL_PORT: ${MAIL_PORT:-1025}
       MAIL_USER: ${MAIL_USER:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+
+      # Application timezone
       TZ: ${TZ:-America/Guayaquil}
+
     volumes:
       - archivos:/data/archivos
     depends_on:
@@ -56,7 +70,7 @@ services:
     profiles: ["dev"]
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8025:8025"      # bandeja de correos de prueba: http://localhost:8025
+      - "127.0.0.1:8025:8025"
 
 volumes:
   pgdata:

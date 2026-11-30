@@ -61,6 +61,10 @@ app:
     issuer: ${JWT_ISSUER:pasantias-fq}
     audience: ${JWT_AUDIENCE:pasantias-fq-api}
 
+  refresh-token:
+    expiration-hours: ${REFRESH_TOKEN_EXPIRATION_HOURS:8}
+
+
   storage:
     path: ${STORAGE_PATH:./data/archivos}
     max-archivo-mb: ${MAX_ARCHIVO_MB:10}
