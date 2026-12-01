@@ -20,7 +20,7 @@ export function MainLayout() {
           {usuario && (
             <div className="flex items-center gap-3 text-sm">
               <span className="text-slate-600">
-                {usuario.nombres} {usuario.apellidos}
+                {usuario.roles.join(' · ')}
               </span>
               <button
                 type="button"

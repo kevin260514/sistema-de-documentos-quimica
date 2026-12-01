@@ -11,15 +11,19 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  authorize = true,
+): Promise<T> {
   const headers = new Headers(init.headers)
-  const token = getToken()
+  const token = authorize ? getToken() : null
   if (token) headers.set('Authorization', `Bearer ${token}`)
   if (init.body && !(init.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
   }
 
-  const response = await fetch(`${API_BASE}${path}`, { ...init, headers })
+  const response = await fetch(`${API_BASE}${path}`, { ...init, headers, credentials: 'same-origin' })
 
   if (response.status === 401 && token) {
     // Sesion vencida o token invalido: volver al login.
@@ -40,6 +44,20 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
+}
+
+interface Csrf {
+  headerName: string
+  token: string
+}
+
+export async function authPost<T>(action: string, body?: unknown, authorize = false): Promise<T> {
+  const csrf = await request<Csrf>('/auth/csrf', { cache: 'no-store' }, false)
+  return request<T>(`/auth/${action}`, {
+    method: 'POST',
+    headers: { [csrf.headerName]: csrf.token },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }, authorize)
 }
 
 export const api = {

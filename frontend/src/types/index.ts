@@ -1,11 +1,9 @@
 export type Rol = 'ESTUDIANTE' | 'SECRETARIO' | 'SUBDECANO' | 'ADMIN'
 
 export interface Usuario {
-  id: number
-  nombres: string
-  apellidos: string
-  correo: string
+  usuarioId: string
   roles: Rol[]
+  debeCambiarPassword: boolean
 }
 
 export interface LoginRequest {
@@ -13,9 +11,10 @@ export interface LoginRequest {
   password: string
 }
 
-export interface LoginResponse {
-  token: string
-  usuario: Usuario
+export interface SessionResponse extends Usuario {
+  accessToken: string
+  tokenType: 'Bearer'
+  expiresAt: string
 }
 
 // Debe coincidir con el enum EstadoPasantia del backend.
