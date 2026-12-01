@@ -25,7 +25,7 @@ async function request<T>(
 
   const response = await fetch(`${API_BASE}${path}`, { ...init, headers, credentials: 'same-origin' })
 
-  if (response.status === 401 && token) {
+  if (response.status === 401 && token && token === getToken()) {
     // Sesion vencida o token invalido: volver al login.
     clearSession()
     window.location.assign('/login')

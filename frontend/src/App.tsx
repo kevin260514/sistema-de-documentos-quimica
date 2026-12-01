@@ -16,6 +16,12 @@ function Inicio() {
 }
 
 export default function App() {
+  const { restaurando } = useAuth()
+
+  if (restaurando) {
+    return <p role="status" className="p-6">Comprobando sesión…</p>
+  }
+
   return (
     <BrowserRouter>
       <Routes>
