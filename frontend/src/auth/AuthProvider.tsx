@@ -68,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return applySession(await authPost<SessionResponse>('login', body))
   }, [applySession])
 
-  const logout = useCallback(async () => {
+  const finishSession = useCallback(async (action: 'logout' | 'change-password', body?: unknown) => {
     if (closing.current) return
     closing.current = true
     setCerrando(true)
@@ -77,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       else if (expiresAt && Date.parse(expiresAt) <= Date.now()) {
         applySession(await refreshSession())
       }
-      await authPost<void>('logout', undefined, true)
+      await authPost<void>(action, body, true)
       clear()
     } finally {
       closing.current = false
@@ -86,8 +86,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [applySession, clear, expiresAt])
 
   const value = useMemo(() => ({
-    usuario, restaurando, login, logout,
-  }), [usuario, restaurando, login, logout])
+    usuario,
+    restaurando,
+    login,
+    logout: () => finishSession('logout'),
+    changePassword: (actual: string, nueva: string) =>
+      finishSession('change-password', { actual, nueva }),
+  }), [usuario, restaurando, login, finishSession])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
