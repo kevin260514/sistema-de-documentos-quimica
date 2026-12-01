@@ -15,6 +15,7 @@ async function request<T>(
   path: string,
   init: RequestInit = {},
   authorize = true,
+  redirectOnUnauthorized = authorize,
 ): Promise<T> {
   const headers = new Headers(init.headers)
   const token = authorize ? getToken() : null
@@ -25,7 +26,7 @@ async function request<T>(
 
   const response = await fetch(`${API_BASE}${path}`, { ...init, headers, credentials: 'same-origin' })
 
-  if (response.status === 401 && token && token === getToken()) {
+  if (redirectOnUnauthorized && response.status === 401 && token && token === getToken()) {
     // Sesion vencida o token invalido: volver al login.
     clearSession()
     window.location.assign('/login')
@@ -51,13 +52,18 @@ interface Csrf {
   token: string
 }
 
-export async function authPost<T>(action: string, body?: unknown, authorize = false): Promise<T> {
-  const csrf = await request<Csrf>('/auth/csrf', { cache: 'no-store' }, false)
-  return request<T>(`/auth/${action}`, {
-    method: 'POST',
-    headers: { [csrf.headerName]: csrf.token },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  }, authorize)
+export function authPost<T>(action: string, body?: unknown, authorize = false): Promise<T> {
+  const send = async () => {
+    const csrf = await request<Csrf>('/auth/csrf', { cache: 'no-store' }, false)
+    return request<T>(`/auth/${action}`, {
+      method: 'POST',
+      headers: { [csrf.headerName]: csrf.token },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }, authorize, false)
+  }
+
+  // Las pestañas comparten las cookies que puede rotar cada operación.
+  return navigator.locks ? navigator.locks.request('pasantias-auth', send) : send()
 }
 
 export const api = {

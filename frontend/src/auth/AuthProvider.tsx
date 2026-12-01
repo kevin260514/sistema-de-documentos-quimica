@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { authPost } from '../api/client'
 import type { LoginRequest, SessionResponse, Usuario } from '../types'
 import { AuthContext } from './context'
@@ -8,12 +8,7 @@ let pendingRefresh: Promise<SessionResponse> | undefined
 
 function refreshSession(): Promise<SessionResponse> {
   if (!pendingRefresh) {
-    const refresh = () => authPost<SessionResponse>('refresh')
-    // Varias pestañas comparten la cookie rotativa. Cada solicitud toma la última cookie.
-    const request = navigator.locks
-      ? navigator.locks.request('pasantias-refresh', refresh)
-      : refresh()
-    pendingRefresh = request.finally(() => {
+    pendingRefresh = authPost<SessionResponse>('refresh').finally(() => {
       pendingRefresh = undefined
     })
   }
@@ -24,6 +19,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null)
   const [expiresAt, setExpiresAt] = useState<string | null>(null)
   const [restaurando, setRestaurando] = useState(true)
+  const [cerrando, setCerrando] = useState(false)
+  const closing = useRef(false)
 
   const applySession = useCallback((session: SessionResponse) => {
     const usuario = saveSession(session)
@@ -49,11 +46,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [applySession, clear])
 
   useEffect(() => {
-    if (!expiresAt) return
+    if (!expiresAt || cerrando) return
     let active = true
     const remaining = Date.parse(expiresAt) - Date.now()
     const delay = Math.max(1000, remaining - Math.min(30_000, remaining / 2))
     const timer = window.setTimeout(() => {
+      if (closing.current) return
       void refreshSession().then(
         (session) => { if (active) applySession(session) },
         () => { if (active) clear() },
@@ -63,16 +61,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false
       window.clearTimeout(timer)
     }
-  }, [expiresAt, applySession, clear])
+  }, [expiresAt, cerrando, applySession, clear])
 
   const login = useCallback(async (correo: string, password: string) => {
     const body: LoginRequest = { correo, password }
     return applySession(await authPost<SessionResponse>('login', body))
   }, [applySession])
 
+  const logout = useCallback(async () => {
+    if (closing.current) return
+    closing.current = true
+    setCerrando(true)
+    try {
+      if (pendingRefresh) applySession(await pendingRefresh)
+      else if (expiresAt && Date.parse(expiresAt) <= Date.now()) {
+        applySession(await refreshSession())
+      }
+      await authPost<void>('logout', undefined, true)
+      clear()
+    } finally {
+      closing.current = false
+      setCerrando(false)
+    }
+  }, [applySession, clear, expiresAt])
+
   const value = useMemo(() => ({
-    usuario, restaurando, login, logout: clear,
-  }), [usuario, restaurando, login, clear])
+    usuario, restaurando, login, logout,
+  }), [usuario, restaurando, login, logout])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
