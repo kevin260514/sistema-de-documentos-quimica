@@ -7,7 +7,7 @@ COPY src ./src
 RUN mvn -B -q -DskipTests package
 
 # ---- Etapa 2: imagen final solo con el JRE ----
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 RUN groupadd --system app && useradd --system --gid app --home-dir /app app \
     && mkdir -p /app /data/archivos \
     && chown -R app:app /app /data
