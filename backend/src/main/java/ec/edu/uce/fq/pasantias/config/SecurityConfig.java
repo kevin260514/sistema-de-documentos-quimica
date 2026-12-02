@@ -105,7 +105,7 @@ public class SecurityConfig {
                     "/api/auth/change-password").access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(authApiEnabled && authentication.get() instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken jwt && jwt.isAuthenticated()))
                 .requestMatchers("/api/auth/**").denyAll()
                 .requestMatchers(HttpMethod.GET, "/api/admin/usuarios", "/api/admin/usuarios/{id}",
-                    "/api/admin/usuarios/{id}/auditoria")
+                    "/api/admin/usuarios/{id}/auditoria", "/api/admin/auditoria/usuarios/rechazos")
                 .access(accesoAdmin)
                 .requestMatchers(HttpMethod.PUT, "/api/admin/usuarios/{id}/datos-personales",
                     "/api/admin/usuarios/{id}/estado", "/api/admin/usuarios/{id}/roles",
