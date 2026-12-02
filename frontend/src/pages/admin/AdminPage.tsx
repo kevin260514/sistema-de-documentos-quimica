@@ -51,6 +51,7 @@ function ConsultaUsuarios({ administradorId }: { administradorId: string }) {
   const [seleccion, setSeleccion] = useState<string | null>(null)
   const [creando, setCreando] = useState(false)
   const [creado, setCreado] = useState(false)
+  const [verRechazos, setVerRechazos] = useState(false)
   const queryClient = useQueryClient()
   const listado = useQuery({
     queryKey: ['admin', administradorId, 'usuarios', pagina],
@@ -68,16 +69,23 @@ function ConsultaUsuarios({ administradorId }: { administradorId: string }) {
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Usuarios</h2>
-        {!creando && (
-          <button type="button" className={boton} onClick={() => {
-            setCreado(false)
-            setSeleccion(null)
-            setCreando(true)
-          }}>
-            Crear cuenta
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className={boton} aria-expanded={verRechazos}
+            onClick={() => setVerRechazos((visible) => !visible)}>
+            {verRechazos ? 'Ocultar rechazos' : 'Ver rechazos'}
           </button>
-        )}
+          {!creando && (
+            <button type="button" className={boton} onClick={() => {
+              setCreado(false)
+              setSeleccion(null)
+              setCreando(true)
+            }}>
+              Crear cuenta
+            </button>
+          )}
+        </div>
       </div>
+      {verRechazos && <HistorialCuenta administradorId={administradorId} />}
       {creado && <p role="status">Cuenta creada. La contraseña se debe cambiar en el primer ingreso.</p>}
       {creando && (
         <FormularioAltaUsuario
