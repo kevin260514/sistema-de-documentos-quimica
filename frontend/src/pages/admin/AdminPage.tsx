@@ -14,6 +14,16 @@ interface ResumenUsuario {
 }
 
 type DatosPersonales = Pick<ResumenUsuario, 'nombres' | 'apellidos' | 'correo'>
+type ActualizacionCuenta =
+  | { operacion: 'datos-personales'; datos: DatosPersonales }
+  | { operacion: 'estado'; datos: { activo: boolean } }
+  | { operacion: 'roles'; datos: { roles: Rol[] } }
+
+const rolesOperativos = [
+  { valor: 'ESTUDIANTE', etiqueta: 'Estudiante' },
+  { valor: 'SECRETARIO', etiqueta: 'Secretario' },
+  { valor: 'SUBDECANO', etiqueta: 'Subdecano' },
+] as const
 
 interface PaginaUsuarios {
   usuarios: ResumenUsuario[]
@@ -132,7 +142,7 @@ function ConsultaUsuarios({ administradorId }: { administradorId: string }) {
 
 function DetalleCuenta({ administradorId, id, alCerrar }: { administradorId: string; id: string; alCerrar: () => void }) {
   const queryClient = useQueryClient()
-  const [editando, setEditando] = useState(false)
+  const [edicion, setEdicion] = useState<'datos' | 'roles' | null>(null)
   const [guardado, setGuardado] = useState(false)
   const claveDetalle = ['admin', administradorId, 'usuario', id]
   const detalle = useQuery({
@@ -143,16 +153,41 @@ function DetalleCuenta({ administradorId, id, alCerrar }: { administradorId: str
   })
   const actualizar = useMutation({
     gcTime: 0,
-    mutationFn: (datos: DatosPersonales) => api.put<void>(`/admin/usuarios/${id}/datos-personales`, datos),
+    mutationFn: ({ operacion, datos }: ActualizacionCuenta) =>
+      api.put<void>(`/admin/usuarios/${id}/${operacion}`, datos),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: claveDetalle, exact: true }),
         queryClient.invalidateQueries({ queryKey: ['admin', administradorId, 'usuarios'] }),
       ])
-      setEditando(false)
+      setEdicion(null)
       setGuardado(true)
     },
   })
+
+  function abrirEdicion(tipo: 'datos' | 'roles') {
+    actualizar.reset()
+    setGuardado(false)
+    setEdicion(tipo)
+  }
+
+  function cancelarEdicion() {
+    actualizar.reset()
+    setEdicion(null)
+  }
+
+  function cambiarEstado(activo: boolean) {
+    const mensaje = activo
+      ? '¿Reactivar esta cuenta? La persona podrá iniciar una sesión nueva.'
+      : '¿Desactivar esta cuenta? Se cerrarán sus sesiones y se bloqueará el inicio de sesión.'
+    if (!window.confirm(mensaje)) return
+    actualizar.reset()
+    setGuardado(false)
+    actualizar.mutate({ operacion: 'estado', datos: { activo } })
+  }
+
+  const datos = detalle.data
+  const operativa = datos && !datos.roles.includes('ADMIN')
 
   return (
     <section aria-label="Detalle de usuario" className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
@@ -163,16 +198,26 @@ function DetalleCuenta({ administradorId, id, alCerrar }: { administradorId: str
       {detalle.isPending && <p role="status">Cargando detalle…</p>}
       {detalle.isError && <p role="alert">No se pudo consultar el detalle de la cuenta.</p>}
       {guardado && <p role="status">Cambios guardados.</p>}
-      {detalle.data && editando && (
+      {actualizar.isError && edicion === null && <p role="alert">No se pudo cambiar el estado de la cuenta.</p>}
+      {detalle.data && edicion === 'datos' && (
         <FormularioEdicion
           cuenta={detalle.data.usuario}
           guardando={actualizar.isPending}
           error={actualizar.error}
-          alGuardar={actualizar.mutate}
-          alCancelar={() => { actualizar.reset(); setEditando(false) }}
+          alGuardar={(datos) => actualizar.mutate({ operacion: 'datos-personales', datos })}
+          alCancelar={cancelarEdicion}
         />
       )}
-      {detalle.data && !editando && (
+      {detalle.data && edicion === 'roles' && (
+        <FormularioRoles
+          roles={detalle.data.roles}
+          guardando={actualizar.isPending}
+          error={actualizar.isError}
+          alGuardar={(roles) => actualizar.mutate({ operacion: 'roles', datos: { roles } })}
+          alCancelar={cancelarEdicion}
+        />
+      )}
+      {datos && edicion === null && (
         <>
           <dl className="space-y-2 text-sm">
             <div><dt className="font-medium">Nombre</dt><dd>{detalle.data.usuario.nombres} {detalle.data.usuario.apellidos}</dd></div>
@@ -181,13 +226,71 @@ function DetalleCuenta({ administradorId, id, alCerrar }: { administradorId: str
             <div><dt className="font-medium">Roles</dt><dd>{detalle.data.roles.join(', ') || 'Sin roles'}</dd></div>
             <div><dt className="font-medium">Cambio de contraseña pendiente</dt><dd>{detalle.data.debeCambiarPassword ? 'Sí' : 'No'}</dd></div>
           </dl>
-          <button type="button" className={boton}
-            onClick={() => { actualizar.reset(); setGuardado(false); setEditando(true) }}>
-            Editar datos personales
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={boton} disabled={actualizar.isPending}
+              onClick={() => abrirEdicion('datos')}>
+              Editar datos personales
+            </button>
+            {operativa && (
+              <>
+                <button type="button" className={boton} disabled={actualizar.isPending}
+                  onClick={() => abrirEdicion('roles')}>
+                  Cambiar roles
+                </button>
+                <button type="button" className={boton} disabled={actualizar.isPending}
+                  onClick={() => cambiarEstado(!datos.usuario.activo)}>
+                  {detalle.data.usuario.activo ? 'Desactivar cuenta' : 'Reactivar cuenta'}
+                </button>
+              </>
+            )}
+          </div>
+          {!operativa && <p className="text-sm text-slate-600">El estado y los roles de esta cuenta administradora están protegidos.</p>}
         </>
       )}
     </section>
+  )
+}
+
+function FormularioRoles({ roles, guardando, error, alGuardar, alCancelar }: {
+  roles: Rol[]
+  guardando: boolean
+  error: boolean
+  alGuardar: (roles: Rol[]) => void
+  alCancelar: () => void
+}) {
+  const [seleccion, setSeleccion] = useState<Rol[]>(roles)
+  const sinCambios = seleccion.length === roles.length && seleccion.every((rol) => roles.includes(rol))
+
+  function guardar(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (guardando || sinCambios || seleccion.length === 0) return
+    if (window.confirm('¿Cambiar los roles? Se cerrarán todas las sesiones actuales de la cuenta.')) {
+      alGuardar(seleccion)
+    }
+  }
+
+  return (
+    <form onSubmit={guardar} aria-label="Cambiar roles">
+      <fieldset disabled={guardando} className="space-y-3">
+        <legend className="font-medium">Roles operativos</legend>
+        {rolesOperativos.map(({ valor, etiqueta }) => (
+          <label key={valor} className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={seleccion.includes(valor)}
+              onChange={({ target }) => setSeleccion((actual) =>
+                target.checked ? [...actual, valor] : actual.filter((rol) => rol !== valor))} />
+            {etiqueta}
+          </label>
+        ))}
+        {seleccion.length === 0 && <p className="text-sm">Selecciona al menos un rol.</p>}
+        {error && <p role="alert" className="text-sm text-red-700">No se pudieron guardar los roles.</p>}
+        <div className="flex gap-2">
+          <button type="submit" className={boton} disabled={sinCambios || seleccion.length === 0}>
+            {guardando ? 'Guardando…' : 'Guardar roles'}
+          </button>
+          <button type="button" className={boton} onClick={alCancelar}>Cancelar</button>
+        </div>
+      </fieldset>
+    </form>
   )
 }
 
