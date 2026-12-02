@@ -108,6 +108,8 @@ public class SecurityConfig {
                 .access(accesoAdmin)
                 .requestMatchers(HttpMethod.PUT, "/api/admin/usuarios/{id}/datos-personales")
                 .access(accesoAdmin)
+                .requestMatchers(HttpMethod.POST, "/api/admin/usuarios")
+                .access(accesoAdmin)
                 .requestMatchers("/api/admin/**").denyAll()
                 .anyRequest()
                 .access(passwordChangeManager)
