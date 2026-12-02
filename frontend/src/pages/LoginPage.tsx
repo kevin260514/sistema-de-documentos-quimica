@@ -1,10 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { ApiError } from '../api/client'
-import { rutaInicioDe } from '../auth/rutas'
 import { useAuth } from '../auth/useAuth'
 
 const esquema = z.object({
@@ -17,6 +16,8 @@ type Formulario = z.infer<typeof esquema>
 export function LoginPage() {
   const { usuario, login } = useAuth()
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const passwordChanged = state?.passwordChanged === true
   const [error, setError] = useState<string | null>(null)
   const {
     register,
@@ -24,13 +25,13 @@ export function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<Formulario>({ resolver: zodResolver(esquema) })
 
-  if (usuario) return <Navigate to={rutaInicioDe(usuario.roles)} replace />
+  if (usuario) return <Navigate to="/" replace />
 
   async function enviar(datos: Formulario) {
     setError(null)
     try {
-      const u = await login(datos.correo, datos.password)
-      navigate(rutaInicioDe(u.roles), { replace: true })
+      await login(datos.correo, datos.password)
+      navigate('/', { replace: true })
     } catch (e) {
       setError(
         e instanceof ApiError && e.status === 401
@@ -80,7 +81,8 @@ export function LoginPage() {
           {errors.password && <p className="text-sm text-red-600">{errors.password.message}</p>}
         </div>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {passwordChanged && <p role="status">Contraseña actualizada. Inicia sesión de nuevo.</p>}
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
         <button
           type="submit"
