@@ -106,7 +106,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").denyAll()
                 .requestMatchers(HttpMethod.GET, "/api/admin/usuarios", "/api/admin/usuarios/{id}")
                 .access(accesoAdmin)
-                .requestMatchers(HttpMethod.PUT, "/api/admin/usuarios/{id}/datos-personales")
+                .requestMatchers(HttpMethod.PUT, "/api/admin/usuarios/{id}/datos-personales",
+                    "/api/admin/usuarios/{id}/estado", "/api/admin/usuarios/{id}/roles")
                 .access(accesoAdmin)
                 .requestMatchers(HttpMethod.POST, "/api/admin/usuarios")
                 .access(accesoAdmin)
