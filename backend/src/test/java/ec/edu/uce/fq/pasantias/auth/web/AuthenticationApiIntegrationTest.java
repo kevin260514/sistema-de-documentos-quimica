@@ -654,6 +654,102 @@ class AuthenticationApiIntegrationTest
             """.formatted(cedula, correoNuevo, rol, temporal);
     }
 
+    @Test
+    void protegeLaGestionOperativaYLasCuentasAdministradoras() throws Exception {
+        mvc.perform(put("/api/admin/usuarios/{id}/estado", usuarioId).secure(true)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"activo\":false}"))
+            .andExpect(status().isUnauthorized());
+
+        jdbcTemplate.update("UPDATE usuario SET debe_cambiar_password = false WHERE id = ?", usuarioId);
+        String estudiante = iniciarSesion().accessToken();
+        gestionarCuenta(usuarioId, "roles", estudiante, "{\"roles\":[\"SECRETARIO\"]}")
+            .andExpect(status().isForbidden());
+
+        String admin = iniciarAdmin();
+        gestionarCuenta(usuarioId, "estado", admin, "{\"activo\":false}")
+            .andExpect(status().isForbidden());
+        gestionarCuenta(usuarioId, "roles", admin, "{\"roles\":[\"ESTUDIANTE\"]}")
+            .andExpect(status().isForbidden());
+        gestionarCuenta(UUID.randomUUID(), "estado", admin, "{\"activo\":true}")
+            .andExpect(status().isNotFound());
+        gestionarCuenta(usuarioId, "roles", admin, "{\"roles\":[\"ADMIN\"]}")
+            .andExpect(status().isBadRequest());
+        gestionarCuenta(usuarioId, "roles", admin, "{\"roles\":[]}")
+            .andExpect(status().isBadRequest());
+        gestionarCuenta(usuarioId, "estado", admin, "{}")
+            .andExpect(status().isBadRequest());
+        assertTrue(usuarios.findByIdWithRoles(usuarioId).orElseThrow().tieneRol(Rol.ADMIN));
+    }
+
+    @Test
+    void restaurarRolesOReactivarNoRehabilitaSesionesAnteriores() throws Exception {
+        String admin = iniciarAdmin();
+        String correoNuevo = "operativa-" + UUID.randomUUID() + "@example.test";
+        var alta = crearCuenta(admin, datosAlta("0000000087", correoNuevo, "ESTUDIANTE", PASSWORD))
+            .andExpect(status().isCreated()).andReturn();
+        UUID id = UUID.fromString(extraerCampo(alta.getResponse().getContentAsString(), "id"));
+        try {
+            jdbcTemplate.update("UPDATE usuario SET debe_cambiar_password = false WHERE id = ?", id);
+            SessionData inicial = iniciarSesion(correoNuevo, PASSWORD);
+
+            gestionarCuenta(id, "roles", admin, "{\"roles\":[\"ESTUDIANTE\"]}")
+                .andExpect(status().isNoContent());
+            gestionarCuenta(id, "estado", admin, "{\"activo\":true}")
+                .andExpect(status().isNoContent());
+            consultarSesion(inicial).andExpect(status().isOk());
+
+            gestionarCuenta(id, "roles", admin, "{\"roles\":[\"SECRETARIO\",\"SUBDECANO\"]}")
+                .andExpect(status().isNoContent());
+            consultarSesion(inicial).andExpect(status().isUnauthorized());
+            SessionData secretario = iniciarSesion(correoNuevo, PASSWORD);
+            consultarSesion(secretario)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles.length()").value(2));
+            gestionarCuenta(id, "roles", admin, "{\"roles\":[\"ESTUDIANTE\"]}")
+                .andExpect(status().isNoContent());
+            consultarSesion(inicial).andExpect(status().isUnauthorized());
+            renovarSesionRevocada(inicial);
+
+            SessionData restaurada = iniciarSesion(correoNuevo, PASSWORD);
+            gestionarCuenta(id, "estado", admin, "{\"activo\":false}")
+                .andExpect(status().isNoContent());
+            consultarSesion(restaurada).andExpect(status().isUnauthorized());
+            gestionarCuenta(id, "estado", admin, "{\"activo\":true}")
+                .andExpect(status().isNoContent());
+            consultarSesion(restaurada).andExpect(status().isUnauthorized());
+            renovarSesionRevocada(restaurada);
+
+            consultarSesion(iniciarSesion(correoNuevo, PASSWORD))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles[0]").value("ESTUDIANTE"));
+        } finally {
+            transaction.executeWithoutResult(status -> {
+                jdbcTemplate.update("DELETE FROM refresh_token WHERE usuario_id = ?", id);
+                jdbcTemplate.update("DELETE FROM usuario_rol WHERE usuario_id = ?", id);
+                jdbcTemplate.update("DELETE FROM usuario WHERE id = ?", id);
+            });
+        }
+    }
+
+    private ResultActions gestionarCuenta(UUID id, String operacion, String token, String datos)
+            throws Exception {
+        return mvc.perform(put("/api/admin/usuarios/{id}/{operacion}", id, operacion).secure(true)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+            .contentType(MediaType.APPLICATION_JSON).content(datos));
+    }
+
+    private ResultActions consultarSesion(SessionData sesion) throws Exception {
+        return mvc.perform(get(BASE + "/me").secure(true)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + sesion.accessToken()));
+    }
+
+    private void renovarSesionRevocada(SessionData sesion) throws Exception {
+        CsrfData csrf = obtenerCsrf();
+        mvc.perform(post(BASE + "/refresh").secure(true).cookie(csrf.cookie(), sesion.refreshCookie())
+                .header(csrf.header(), csrf.token()).header(HttpHeaders.ORIGIN, ORIGIN))
+            .andExpect(status().isUnauthorized());
+    }
+
     private SessionData iniciarSesion() throws Exception {
         return iniciarSesion(correo, PASSWORD);
     }
