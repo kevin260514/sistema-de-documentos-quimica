@@ -1,8 +1,10 @@
 package ec.edu.uce.fq.pasantias.usuario.web;
 
+import ec.edu.uce.fq.pasantias.auth.exception.InvalidPasswordException;
 import ec.edu.uce.fq.pasantias.usuario.GestionOperativaUsuarios;
 import ec.edu.uce.fq.pasantias.usuario.Rol;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -11,6 +13,8 @@ import java.util.UUID;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,16 +34,32 @@ public class GestionOperativaUsuariosController {
 
     @PutMapping("/estado")
     public ResponseEntity<Void> cambiarEstado(
+        @AuthenticationPrincipal Jwt jwt,
         @PathVariable("id") UUID id, @Valid @RequestBody CambioEstado cambio
     ) {
-        return responder(gestion.cambiarEstado(id, cambio.activo()));
+        return responder(gestion.cambiarEstado(UUID.fromString(jwt.getSubject()), id, cambio.activo()));
     }
 
     @PutMapping("/roles")
     public ResponseEntity<Void> cambiarRoles(
+        @AuthenticationPrincipal Jwt jwt,
         @PathVariable("id") UUID id, @Valid @RequestBody CambioRoles cambio
     ) {
-        return responder(gestion.cambiarRoles(id, cambio.roles()));
+        return responder(gestion.cambiarRoles(UUID.fromString(jwt.getSubject()), id, cambio.roles()));
+    }
+
+    @PutMapping("/contrasena-temporal")
+    public ResponseEntity<Void> restablecerPassword(
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable("id") UUID id, @Valid @RequestBody CambioPassword cambio
+    ) {
+        try {
+            return responder(gestion.restablecerPassword(UUID.fromString(jwt.getSubject()),
+                id, cambio.passwordTemporal()));
+        } catch (InvalidPasswordException error) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "La contraseña temporal debe cumplir la política y ser diferente de la actual.");
+        }
     }
 
     private ResponseEntity<Void> responder(GestionOperativaUsuarios.Resultado resultado) {
@@ -47,7 +67,7 @@ public class GestionOperativaUsuariosController {
             case ACTUALIZADO -> ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
             case NO_ENCONTRADO -> ResponseEntity.notFound().cacheControl(CacheControl.noStore()).build();
             case CUENTA_PROTEGIDA -> throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                "No se puede cambiar el estado ni los roles de una cuenta administradora.");
+                "No se puede realizar esta operación sobre una cuenta administradora.");
             case ROLES_INVALIDOS -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                 "Selecciona al menos un rol operativo.");
         };
@@ -56,4 +76,11 @@ public class GestionOperativaUsuariosController {
     public record CambioEstado(@NotNull Boolean activo) {}
 
     public record CambioRoles(@NotEmpty @Size(max = 3) Set<@NotNull Rol> roles) {}
+
+    public record CambioPassword(@NotBlank @Size(max = 256) String passwordTemporal) {
+        @Override
+        public String toString() {
+            return "CambioPassword[REDACTED]";
+        }
+    }
 }

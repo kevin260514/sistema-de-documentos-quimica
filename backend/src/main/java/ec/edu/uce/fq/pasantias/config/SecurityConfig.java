@@ -104,10 +104,12 @@ public class SecurityConfig {
                     "/api/auth/logout", "/api/auth/logout-all",
                     "/api/auth/change-password").access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(authApiEnabled && authentication.get() instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken jwt && jwt.isAuthenticated()))
                 .requestMatchers("/api/auth/**").denyAll()
-                .requestMatchers(HttpMethod.GET, "/api/admin/usuarios", "/api/admin/usuarios/{id}")
+                .requestMatchers(HttpMethod.GET, "/api/admin/usuarios", "/api/admin/usuarios/{id}",
+                    "/api/admin/usuarios/{id}/auditoria")
                 .access(accesoAdmin)
                 .requestMatchers(HttpMethod.PUT, "/api/admin/usuarios/{id}/datos-personales",
-                    "/api/admin/usuarios/{id}/estado", "/api/admin/usuarios/{id}/roles")
+                    "/api/admin/usuarios/{id}/estado", "/api/admin/usuarios/{id}/roles",
+                    "/api/admin/usuarios/{id}/contrasena-temporal")
                 .access(accesoAdmin)
                 .requestMatchers(HttpMethod.POST, "/api/admin/usuarios")
                 .access(accesoAdmin)
