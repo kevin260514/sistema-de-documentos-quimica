@@ -15,6 +15,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,12 +32,14 @@ public class AltaUsuariosController {
     }
 
     @PostMapping("/api/admin/usuarios")
-    public ResponseEntity<CuentaCreada> crear(@Valid @RequestBody DatosAlta datos) {
+    public ResponseEntity<CuentaCreada> crear(
+        @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DatosAlta datos
+    ) {
         if (datos.rol() == Rol.ADMIN) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El rol inicial no está permitido.");
         }
         try {
-            UUID id = alta.crear(datos.cedula(), datos.nombres(), datos.apellidos(), datos.correo(),
+            UUID id = alta.crear(UUID.fromString(jwt.getSubject()), datos.cedula(), datos.nombres(), datos.apellidos(), datos.correo(),
                 datos.rol(), datos.passwordTemporal());
             return ResponseEntity.created(URI.create("/api/admin/usuarios/" + id))
                 .cacheControl(CacheControl.noStore()).body(new CuentaCreada(id));

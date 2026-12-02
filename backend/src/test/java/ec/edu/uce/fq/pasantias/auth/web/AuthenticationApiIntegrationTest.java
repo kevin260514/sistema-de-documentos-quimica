@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -60,6 +61,8 @@ class AuthenticationApiIntegrationTest
 
     private static final String NEW_PASSWORD =
         "Api-updated-password-2026";
+    private static final String JSON_TEMPORAL =
+        "{\"passwordTemporal\":\"%s\"}".formatted(NEW_PASSWORD);
 
     @Autowired
     private WebApplicationContext context;
@@ -141,7 +144,9 @@ class AuthenticationApiIntegrationTest
         }
 
         transaction.executeWithoutResult(status -> {
-
+            // The shared Testcontainers database is disposable. Remove audit fixtures
+            // before deleting the referenced actor; the application never truncates this table.
+            jdbcTemplate.execute("TRUNCATE TABLE auditoria");
             jdbcTemplate.update(
                 "DELETE FROM refresh_token WHERE usuario_id = ?",
                 usuarioId
@@ -535,6 +540,8 @@ class AuthenticationApiIntegrationTest
             assertEquals("Usuario", persistido.getNombres());
             assertEquals("API", persistido.getApellidos());
             assertEquals(correo, persistido.getCorreo());
+            getAuditoria(usuarioId, token).andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventos.length()").value(0));
         } finally {
             jdbcTemplate.update("DELETE FROM usuario WHERE id = ?", otraCuenta);
         }
@@ -729,6 +736,108 @@ class AuthenticationApiIntegrationTest
                 jdbcTemplate.update("DELETE FROM usuario WHERE id = ?", id);
             });
         }
+    }
+
+    @Test
+    void restablecerContrasenaRevocaSesionYExigeCambiarLaClave() throws Exception {
+        String admin = iniciarAdmin();
+        String correoNuevo = "reset-" + UUID.randomUUID() + "@example.test";
+        UUID id = crearOperativa(admin, correoNuevo);
+        try {
+            jdbcTemplate.update("UPDATE usuario SET debe_cambiar_password = false WHERE id = ?", id);
+            SessionData anterior = iniciarSesion(correoNuevo, PASSWORD);
+
+            gestionarCuenta(id, "contrasena-temporal", anterior.accessToken(),
+                JSON_TEMPORAL).andExpect(status().isForbidden());
+            gestionarCuenta(usuarioId, "contrasena-temporal", admin,
+                JSON_TEMPORAL).andExpect(status().isForbidden());
+            gestionarCuenta(id, "contrasena-temporal", admin,
+                "{\"passwordTemporal\":\"corta\"}").andExpect(status().isBadRequest());
+            gestionarCuenta(id, "contrasena-temporal", admin,
+                "{\"passwordTemporal\":\"%s\"}".formatted(PASSWORD)).andExpect(status().isBadRequest());
+            consultarSesion(anterior).andExpect(status().isOk());
+
+            gestionarCuenta(id, "contrasena-temporal", admin, JSON_TEMPORAL)
+                .andExpect(status().isNoContent());
+            consultarSesion(anterior).andExpect(status().isUnauthorized());
+            renovarSesionRevocada(anterior);
+
+            SessionData nueva = iniciarSesion(correoNuevo, NEW_PASSWORD);
+            consultarSesion(nueva).andExpect(status().isOk())
+                .andExpect(jsonPath("$.debeCambiarPassword").value(true));
+            getAuditoria(id, admin)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventos.length()").value(2))
+                .andExpect(jsonPath("$.eventos[0].accion").value("CONTRASENA_RESTABLECIDA"))
+                .andExpect(jsonPath("$.eventos[0].actorId").value(usuarioId.toString()))
+                .andExpect(jsonPath("$.eventos[0].rolEfectivo").value("ADMIN"))
+                .andExpect(jsonPath("$.eventos[0].detalle").doesNotExist());
+        } finally {
+            eliminarOperativa(id);
+        }
+    }
+
+    @Test
+    void auditoriaRegistraCambiosEfectivosYEsInmutable() throws Exception {
+        String admin = iniciarAdmin();
+        String correoNuevo = "auditoria-" + UUID.randomUUID() + "@example.test";
+        UUID id = crearOperativa(admin, correoNuevo);
+        try {
+            mvc.perform(get("/api/admin/usuarios/{id}/auditoria", id).secure(true))
+                .andExpect(status().isUnauthorized());
+            getAuditoria(id, iniciarSesion(correoNuevo, PASSWORD).accessToken())
+                .andExpect(status().isForbidden());
+
+            editarDatos(id, admin, datosPersonales(correoNuevo)).andExpect(status().isNoContent());
+            editarDatos(id, admin, datosPersonales(correoNuevo)).andExpect(status().isNoContent());
+            gestionarCuenta(id, "roles", admin, "{\"roles\":[\"SECRETARIO\"]}")
+                .andExpect(status().isNoContent());
+            gestionarCuenta(id, "estado", admin, "{\"activo\":false}").andExpect(status().isNoContent());
+            gestionarCuenta(id, "estado", admin, "{\"activo\":false}").andExpect(status().isNoContent());
+            gestionarCuenta(id, "estado", admin, "{\"activo\":true}").andExpect(status().isNoContent());
+
+            getAuditoria(id, admin).andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventos.length()").value(5))
+                .andExpect(jsonPath("$.eventos[0].accion").value("CUENTA_REACTIVADA"))
+                .andExpect(jsonPath("$.eventos[1].accion").value("CUENTA_DESACTIVADA"))
+                .andExpect(jsonPath("$.eventos[2].accion").value("ROLES_MODIFICADOS"))
+                .andExpect(jsonPath("$.eventos[3].accion").value("DATOS_PERSONALES_EDITADOS"))
+                .andExpect(jsonPath("$.eventos[4].accion").value("CUENTA_CREADA"));
+
+            mvc.perform(get("/api/admin/usuarios/{id}/auditoria", id).secure(true)
+                    .param("page", "1").param("size", "2")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pagina").value(1))
+                .andExpect(jsonPath("$.haySiguiente").value(true))
+                .andExpect(jsonPath("$.eventos[0].accion").value("ROLES_MODIFICADOS"));
+
+            assertThrows(DataAccessException.class, () ->
+                jdbcTemplate.update("UPDATE auditoria SET detalle = 'alterado' WHERE entidad_id = ?", id));
+            assertThrows(DataAccessException.class, () ->
+                jdbcTemplate.update("DELETE FROM auditoria WHERE entidad_id = ?", id));
+        } finally {
+            eliminarOperativa(id);
+        }
+    }
+
+    private UUID crearOperativa(String admin, String correoNuevo) throws Exception {
+        var resultado = crearCuenta(admin, datosAlta("0000000087", correoNuevo, "ESTUDIANTE", PASSWORD))
+            .andExpect(status().isCreated()).andReturn();
+        return UUID.fromString(extraerCampo(resultado.getResponse().getContentAsString(), "id"));
+    }
+
+    private void eliminarOperativa(UUID id) {
+        transaction.executeWithoutResult(status -> {
+            jdbcTemplate.update("DELETE FROM refresh_token WHERE usuario_id = ?", id);
+            jdbcTemplate.update("DELETE FROM usuario_rol WHERE usuario_id = ?", id);
+            jdbcTemplate.update("DELETE FROM usuario WHERE id = ?", id);
+        });
+    }
+
+    private ResultActions getAuditoria(UUID id, String token) throws Exception {
+        return mvc.perform(get("/api/admin/usuarios/{id}/auditoria", id).secure(true)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
     }
 
     private ResultActions gestionarCuenta(UUID id, String operacion, String token, String datos)

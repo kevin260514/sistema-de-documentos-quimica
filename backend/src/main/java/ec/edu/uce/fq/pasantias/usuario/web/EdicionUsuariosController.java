@@ -10,6 +10,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,11 +28,12 @@ public class EdicionUsuariosController {
 
     @PutMapping("/api/admin/usuarios/{id}/datos-personales")
     public ResponseEntity<Void> editar(
+        @AuthenticationPrincipal Jwt jwt,
         @PathVariable("id") UUID id,
         @Valid @RequestBody DatosPersonales datos
     ) {
         try {
-            boolean actualizado = edicion.editar(id, datos.nombres(), datos.apellidos(), datos.correo());
+            boolean actualizado = edicion.editar(UUID.fromString(jwt.getSubject()), id, datos.nombres(), datos.apellidos(), datos.correo());
             return ResponseEntity.status(actualizado ? HttpStatus.NO_CONTENT : HttpStatus.NOT_FOUND)
                 .cacheControl(CacheControl.noStore()).build();
         } catch (DataIntegrityViolationException error) {

@@ -4,6 +4,8 @@ import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
 import type { Rol } from '../../types'
 import { FormularioAltaUsuario } from './FormularioAltaUsuario'
+import { FormularioRestablecimiento } from './FormularioRestablecimiento'
+import { HistorialCuenta } from './HistorialCuenta'
 
 interface ResumenUsuario {
   id: string
@@ -142,7 +144,9 @@ function ConsultaUsuarios({ administradorId }: { administradorId: string }) {
 
 function DetalleCuenta({ administradorId, id, alCerrar }: { administradorId: string; id: string; alCerrar: () => void }) {
   const queryClient = useQueryClient()
-  const [edicion, setEdicion] = useState<'datos' | 'roles' | null>(null)
+  const [edicion, setEdicion] = useState<'datos' | 'roles' | 'password' | null>(null)
+  const [verHistorial, setVerHistorial] = useState(false)
+  const [restableciendo, setRestableciendo] = useState(false)
   const [guardado, setGuardado] = useState(false)
   const claveDetalle = ['admin', administradorId, 'usuario', id]
   const detalle = useQuery({
@@ -156,16 +160,33 @@ function DetalleCuenta({ administradorId, id, alCerrar }: { administradorId: str
     mutationFn: ({ operacion, datos }: ActualizacionCuenta) =>
       api.put<void>(`/admin/usuarios/${id}/${operacion}`, datos),
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: claveDetalle, exact: true }),
-        queryClient.invalidateQueries({ queryKey: ['admin', administradorId, 'usuarios'] }),
-      ])
+      await refrescarCuenta()
       setEdicion(null)
       setGuardado(true)
     },
   })
 
-  function abrirEdicion(tipo: 'datos' | 'roles') {
+  async function refrescarCuenta() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: claveDetalle, exact: true }),
+      queryClient.invalidateQueries({ queryKey: ['admin', administradorId, 'usuarios'] }),
+      queryClient.invalidateQueries({ queryKey: ['admin', administradorId, 'auditoria', id] }),
+    ])
+  }
+
+  async function restablecerPassword(passwordTemporal: string) {
+    setRestableciendo(true)
+    try {
+      await api.put<void>(`/admin/usuarios/${id}/contrasena-temporal`, { passwordTemporal })
+      await refrescarCuenta()
+      setEdicion(null)
+      setGuardado(true)
+    } finally {
+      setRestableciendo(false)
+    }
+  }
+
+  function abrirEdicion(tipo: 'datos' | 'roles' | 'password') {
     actualizar.reset()
     setGuardado(false)
     setEdicion(tipo)
@@ -193,7 +214,7 @@ function DetalleCuenta({ administradorId, id, alCerrar }: { administradorId: str
     <section aria-label="Detalle de usuario" className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-semibold">Detalle de usuario</h3>
-        <button type="button" className={boton} onClick={alCerrar} disabled={actualizar.isPending}>Cerrar detalle</button>
+        <button type="button" className={boton} onClick={alCerrar} disabled={actualizar.isPending || restableciendo}>Cerrar detalle</button>
       </div>
       {detalle.isPending && <p role="status">Cargando detalle…</p>}
       {detalle.isError && <p role="alert">No se pudo consultar el detalle de la cuenta.</p>}
@@ -217,6 +238,13 @@ function DetalleCuenta({ administradorId, id, alCerrar }: { administradorId: str
           alCancelar={cancelarEdicion}
         />
       )}
+      {operativa && edicion === 'password' && (
+        <FormularioRestablecimiento
+          guardando={restableciendo}
+          alGuardar={restablecerPassword}
+          alCancelar={cancelarEdicion}
+        />
+      )}
       {datos && edicion === null && (
         <>
           <dl className="space-y-2 text-sm">
@@ -231,8 +259,16 @@ function DetalleCuenta({ administradorId, id, alCerrar }: { administradorId: str
               onClick={() => abrirEdicion('datos')}>
               Editar datos personales
             </button>
+            <button type="button" className={boton} aria-expanded={verHistorial}
+              onClick={() => setVerHistorial((visible) => !visible)}>
+              {verHistorial ? 'Ocultar historial' : 'Ver historial'}
+            </button>
             {operativa && (
               <>
+                <button type="button" className={boton} disabled={actualizar.isPending}
+                  onClick={() => abrirEdicion('password')}>
+                  Restablecer contraseña
+                </button>
                 <button type="button" className={boton} disabled={actualizar.isPending}
                   onClick={() => abrirEdicion('roles')}>
                   Cambiar roles
@@ -244,9 +280,10 @@ function DetalleCuenta({ administradorId, id, alCerrar }: { administradorId: str
               </>
             )}
           </div>
-          {!operativa && <p className="text-sm text-slate-600">El estado y los roles de esta cuenta administradora están protegidos.</p>}
+          {!operativa && <p className="text-sm text-slate-600">El estado, los roles y la contraseña de esta cuenta administradora están protegidos.</p>}
         </>
       )}
+      {verHistorial && <HistorialCuenta administradorId={administradorId} id={id} />}
     </section>
   )
 }

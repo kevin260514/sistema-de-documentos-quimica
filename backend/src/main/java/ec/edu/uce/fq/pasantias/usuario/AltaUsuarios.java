@@ -14,22 +14,26 @@ public class AltaUsuarios {
     private final PasswordPolicy passwordPolicy;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
+    private final AuditoriaUsuarios auditoria;
 
     public AltaUsuarios(UsuarioRepository usuarios, PasswordPolicy passwordPolicy,
-                        PasswordEncoder passwordEncoder, Clock clock) {
+                        PasswordEncoder passwordEncoder, Clock clock, AuditoriaUsuarios auditoria) {
         this.usuarios = usuarios;
         this.passwordPolicy = passwordPolicy;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
+        this.auditoria = auditoria;
     }
 
     @Transactional
-    public UUID crear(String cedula, String nombres, String apellidos, String correo,
+    public UUID crear(UUID actor, String cedula, String nombres, String apellidos, String correo,
                       Rol rol, String passwordTemporal) {
         passwordPolicy.validarNuevaPassword(passwordTemporal);
         Usuario usuario = new Usuario(cedula, nombres, apellidos, correo,
             passwordEncoder.encode(passwordTemporal), clock.instant());
         usuario.asignarRol(rol);
-        return usuarios.saveAndFlush(usuario).getId();
+        UUID id = usuarios.saveAndFlush(usuario).getId();
+        auditoria.registrar(actor, id, AuditoriaUsuarios.Accion.CUENTA_CREADA);
+        return id;
     }
 }
