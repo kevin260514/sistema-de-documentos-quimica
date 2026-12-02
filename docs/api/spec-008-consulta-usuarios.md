@@ -1,6 +1,6 @@
 # SPEC-008 Administrator account management
 
-This part of SPEC-008 lets an administrator list accounts, open an account detail, edit personal data, create local accounts, and manage their operational status and roles. The frontend exposes it on `/admin`.
+This part of SPEC-008 lets an administrator list accounts, open an account detail, edit personal data, create local accounts, manage their operational status and roles, reset temporary passwords and review the account history. The frontend exposes it on `/admin`.
 
 ## Access
 
@@ -42,6 +42,18 @@ Both operations require administrator authority and return 204 after saving. Unk
 
 Open a non-admin account in **Usuarios** and choose **Cambiar roles**, **Desactivar cuenta** or **Reactivar cuenta**. The UI asks for confirmation. An existing session must sign in again after a role change. An inactive account cannot sign in until an administrator reactivates it.
 
+## Temporary password reset
+
+`PUT /api/admin/usuarios/{id}/contrasena-temporal` accepts `{"passwordTemporal":"..."}`. It requires an administrator with an updated password, accepts only an operational account, and validates the new temporary password with the current policy. The password must differ from the current one.
+
+A successful reset returns 204, replaces the BCrypt hash, clears temporary lockout and requires a password change at the next sign-in. PostgreSQL revokes existing sessions as part of the same transaction. The reset preserves whether the account is active. The API returns 400 for an invalid password, 403 for a protected administrator account or insufficient authority, and 404 for an unknown account.
+
+## Account history
+
+`GET /api/admin/usuarios/{id}/auditoria?page=0&size=20` returns `eventos`, `pagina` and `haySiguiente`. Each event contains its ID, actor UUID, effective role, action and timestamp. History is newest first. The approved writes record an event in the same database transaction. Role, state and personal data updates without effective changes preserve the current history. The API exposes no mutation of audit events.
+
+The history covers configured administrative operations after this change. Rejected operations, IP provenance and separation of database owner and runtime privileges remain outside this delivery. The records omit request bodies, passwords, hashes and tokens.
+
 ## Verification
 
 - HTTP integration tests use Spring Security, signed JWT sessions and a disposable PostgreSQL database. They cover 401, 403 for students and admins with temporary passwords, pagination bounds, missing IDs, and response field restrictions. The editing tests cover valid updates, forbidden requests, invalid email, duplicate email and rollback of the other fields.
@@ -50,3 +62,4 @@ Open a non-admin account in **Usuarios** and choose **Cambiar roles**, **Desacti
 - The local account creation scenario in Edge confirmed a successful creation (201), a rejected duplicate (409), mandatory password change (204) and access to the Secretary dashboard with the new password.
 - The account management tests verify authorization, protection of administrators, no-op updates, and permanent invalidation of access and refresh tokens after role changes or deactivation.
 - The Edge scenario verified the protected administrator controls, a role change, a blocked login after deactivation, and a new successful login after reactivation while the old JWT stayed invalid.
+- API integration tests cover history pagination, actor attribution, the existing UPDATE/DELETE guard, no-op writes and reset revocation. The Edge reset scenario verified history updates, rejection of the old password and JWT, mandatory password change, and successful sign-in with the replacement.
