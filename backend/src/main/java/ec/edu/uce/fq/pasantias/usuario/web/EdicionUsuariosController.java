@@ -6,7 +6,6 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.UUID;
-import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -15,7 +14,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 public class EdicionUsuariosController {
@@ -36,14 +34,7 @@ public class EdicionUsuariosController {
             return ResponseEntity.status(actualizado ? HttpStatus.NO_CONTENT : HttpStatus.NOT_FOUND)
                 .cacheControl(CacheControl.noStore()).build();
         } catch (DataIntegrityViolationException error) {
-            for (Throwable causa = error.getCause(); causa != null; causa = causa.getCause()) {
-                if (causa instanceof ConstraintViolationException violacion
-                    && "ux_usuario_correo".equals(violacion.getConstraintName())) {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "El correo ya está asignado a otra cuenta.");
-                }
-            }
-            throw error;
+            throw ConflictosUsuarios.traducir(error);
         }
     }
 

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
 import type { Rol } from '../../types'
+import { FormularioAltaUsuario } from './FormularioAltaUsuario'
 
 interface ResumenUsuario {
   id: string
@@ -36,6 +37,9 @@ export function AdminPage() {
 function ConsultaUsuarios({ administradorId }: { administradorId: string }) {
   const [pagina, setPagina] = useState(0)
   const [seleccion, setSeleccion] = useState<string | null>(null)
+  const [creando, setCreando] = useState(false)
+  const [creado, setCreado] = useState(false)
+  const queryClient = useQueryClient()
   const listado = useQuery({
     queryKey: ['admin', administradorId, 'usuarios', pagina],
     queryFn: ({ signal }) => api.get<PaginaUsuarios>(`/admin/usuarios?page=${pagina}&size=20`, signal),
@@ -50,7 +54,30 @@ function ConsultaUsuarios({ administradorId }: { administradorId: string }) {
 
   return (
     <section className="space-y-4">
-      <h2 className="text-xl font-semibold">Usuarios</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Usuarios</h2>
+        {!creando && (
+          <button type="button" className={boton} onClick={() => {
+            setCreado(false)
+            setSeleccion(null)
+            setCreando(true)
+          }}>
+            Crear cuenta
+          </button>
+        )}
+      </div>
+      {creado && <p role="status">Cuenta creada. La contraseña se debe cambiar en el primer ingreso.</p>}
+      {creando && (
+        <FormularioAltaUsuario
+          alCancelar={() => setCreando(false)}
+          alCrear={(id) => {
+            setCreando(false)
+            setCreado(true)
+            setSeleccion(id)
+            void queryClient.invalidateQueries({ queryKey: ['admin', administradorId, 'usuarios'] })
+          }}
+        />
+      )}
       {listado.isPending && <p role="status">Cargando usuarios…</p>}
       {listado.isError && (
         <div className="space-y-2">
