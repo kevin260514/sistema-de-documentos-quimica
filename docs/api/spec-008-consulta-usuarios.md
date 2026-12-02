@@ -52,7 +52,15 @@ A successful reset returns 204, replaces the BCrypt hash, clears temporary locko
 
 `GET /api/admin/usuarios/{id}/auditoria?page=0&size=20` returns `eventos`, `pagina` and `haySiguiente`. Each event contains its ID, actor UUID, effective role, action and timestamp. History is newest first. The approved writes record an event in the same database transaction. Role, state and personal data updates without effective changes preserve the current history. The API exposes no mutation of audit events.
 
-The history covers configured administrative operations after this change. Rejected operations, IP provenance and separation of database owner and runtime privileges remain outside this delivery. The records omit request bodies, passwords, hashes and tokens.
+The history covers configured administrative operations after this change. The records omit request bodies, personal field values, passwords, hashes and tokens. IP provenance and separation of database owner and runtime privileges remain pending.
+
+## Rejected administrative operations
+
+`GET /api/admin/auditoria/usuarios/rechazos?page=0&size=20` lists rejected requests by authenticated administrators, newest first, including requests without a target account. It requires administrator authority and uses the same pagination bounds as account history. The per-account history also shows rejections associated with that account.
+
+The audited writes are account creation, personal data editing, status and role updates, and temporary password reset. The rejection reasons are controlled codes for invalid data, protected accounts, missing accounts and duplicate data. Each event includes the actor, effective role, operation, time and target UUID if available. The audit write runs in a separate transaction after the response status is determined. This preserves the rejection when the business transaction rolled back. Security rejections before the administrative handler and server errors are excluded.
+
+In **Usuarios**, open **Ver rechazos** to inspect the global list or **Ver historial** on an account to see its own events. The read-only views can refresh the current page.
 
 ## Verification
 
@@ -63,3 +71,4 @@ The history covers configured administrative operations after this change. Rejec
 - The account management tests verify authorization, protection of administrators, no-op updates, and permanent invalidation of access and refresh tokens after role changes or deactivation.
 - The Edge scenario verified the protected administrator controls, a role change, a blocked login after deactivation, and a new successful login after reactivation while the old JWT stayed invalid.
 - API integration tests cover history pagination, actor attribution, the existing UPDATE/DELETE guard, no-op writes and reset revocation. The Edge reset scenario verified history updates, rejection of the old password and JWT, mandatory password change, and successful sign-in with the replacement.
+- Rejection tests cover administrator access, global events without a target, protected and missing accounts, duplicate data after rollback, and omission of the submitted values. The Edge scenario confirmed a rejected creation in the global view and a rejected edit in the account history.
