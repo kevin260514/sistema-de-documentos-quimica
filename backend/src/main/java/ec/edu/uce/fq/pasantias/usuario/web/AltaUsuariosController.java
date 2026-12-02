@@ -1,6 +1,7 @@
 package ec.edu.uce.fq.pasantias.usuario.web;
 
 import ec.edu.uce.fq.pasantias.auth.exception.InvalidPasswordException;
+import ec.edu.uce.fq.pasantias.usuario.AuditoriaUsuarios.Operacion;
 import ec.edu.uce.fq.pasantias.usuario.AltaUsuarios;
 import ec.edu.uce.fq.pasantias.usuario.Rol;
 import jakarta.validation.Valid;
@@ -32,6 +33,7 @@ public class AltaUsuariosController {
     }
 
     @PostMapping("/api/admin/usuarios")
+    @AuditarRechazo(Operacion.ALTA_CUENTA)
     public ResponseEntity<CuentaCreada> crear(
         @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DatosAlta datos
     ) {

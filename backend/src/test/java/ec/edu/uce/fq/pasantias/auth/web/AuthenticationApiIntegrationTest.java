@@ -541,7 +541,10 @@ class AuthenticationApiIntegrationTest
             assertEquals("API", persistido.getApellidos());
             assertEquals(correo, persistido.getCorreo());
             getAuditoria(usuarioId, token).andExpect(status().isOk())
-                .andExpect(jsonPath("$.eventos.length()").value(0));
+                .andExpect(jsonPath("$.eventos.length()").value(2))
+                .andExpect(jsonPath("$.eventos[0].accion").value("EDICION_DATOS_PERSONALES"))
+                .andExpect(jsonPath("$.eventos[0].motivoRechazo").value("DATOS_DUPLICADOS"))
+                .andExpect(jsonPath("$.eventos[1].motivoRechazo").value("DATOS_INVALIDOS"));
         } finally {
             jdbcTemplate.update("DELETE FROM usuario WHERE id = ?", otraCuenta);
         }
@@ -767,7 +770,7 @@ class AuthenticationApiIntegrationTest
                 .andExpect(jsonPath("$.debeCambiarPassword").value(true));
             getAuditoria(id, admin)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.eventos.length()").value(2))
+                .andExpect(jsonPath("$.eventos.length()").value(4))
                 .andExpect(jsonPath("$.eventos[0].accion").value("CONTRASENA_RESTABLECIDA"))
                 .andExpect(jsonPath("$.eventos[0].actorId").value(usuarioId.toString()))
                 .andExpect(jsonPath("$.eventos[0].rolEfectivo").value("ADMIN"))
@@ -819,6 +822,47 @@ class AuthenticationApiIntegrationTest
         } finally {
             eliminarOperativa(id);
         }
+    }
+
+    @Test
+    void historialGlobalRegistraRechazosDeAdminSinGuardarDatosDelFormulario() throws Exception {
+        String ruta = "/api/admin/auditoria/usuarios/rechazos";
+        String marca = "password-ficticia-para-verificar-redaccion";
+        mvc.perform(get(ruta).secure(true)).andExpect(status().isUnauthorized());
+        jdbcTemplate.update("UPDATE usuario SET debe_cambiar_password = false WHERE id = ?", usuarioId);
+        String estudiante = iniciarSesion().accessToken();
+        crearCuenta(estudiante, datosAlta("123", "rechazo@example.test", "ESTUDIANTE", marca))
+            .andExpect(status().isForbidden());
+        mvc.perform(get(ruta).secure(true)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + estudiante))
+            .andExpect(status().isForbidden());
+
+        String admin = iniciarAdmin();
+        crearCuenta(admin, datosAlta("123", "rechazo@example.test", "ESTUDIANTE", marca))
+            .andExpect(status().isBadRequest());
+        gestionarCuenta(usuarioId, "estado", admin, "{\"activo\":false}")
+            .andExpect(status().isForbidden());
+        UUID inexistente = UUID.randomUUID();
+        gestionarCuenta(inexistente, "estado", admin, "{\"activo\":true}")
+            .andExpect(status().isNotFound());
+
+        MvcResult historial = mvc.perform(get(ruta).secure(true)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + admin))
+            .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+            .andExpect(jsonPath("$.eventos.length()").value(3))
+            .andExpect(jsonPath("$.eventos[0].motivoRechazo").value("CUENTA_NO_ENCONTRADA"))
+            .andExpect(jsonPath("$.eventos[0].usuarioId").value(inexistente.toString()))
+            .andExpect(jsonPath("$.eventos[1].motivoRechazo").value("CUENTA_PROTEGIDA"))
+            .andExpect(jsonPath("$.eventos[2].accion").value("ALTA_CUENTA"))
+            .andExpect(jsonPath("$.eventos[2].actorId").value(usuarioId.toString()))
+            .andExpect(jsonPath("$.eventos[2].motivoRechazo").value("DATOS_INVALIDOS"))
+            .andExpect(jsonPath("$.eventos[2].usuarioId").isEmpty())
+            .andReturn();
+        String json = historial.getResponse().getContentAsString();
+        assertFalse(json.contains(marca));
+        assertFalse(json.contains("rechazo@example.test"));
+        assertFalse(usuarios.existsByCorreoIgnoreCase("rechazo@example.test"));
     }
 
     private UUID crearOperativa(String admin, String correoNuevo) throws Exception {

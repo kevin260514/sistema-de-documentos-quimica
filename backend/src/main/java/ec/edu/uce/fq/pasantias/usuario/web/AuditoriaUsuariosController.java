@@ -20,6 +20,15 @@ public class AuditoriaUsuariosController {
         this.auditoria = auditoria;
     }
 
+    @GetMapping("/api/admin/auditoria/usuarios/rechazos")
+    public ResponseEntity<AuditoriaUsuarios.Pagina> listarRechazos(
+        @RequestParam(name = "page", defaultValue = "0") @Min(0) @Max(1_000_000) int pagina,
+        @RequestParam(name = "size", defaultValue = "20") @Min(1) @Max(100) int tamano
+    ) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(auditoria.listarRechazos(pagina, tamano));
+    }
+
     @GetMapping("/api/admin/usuarios/{id}/auditoria")
     public ResponseEntity<AuditoriaUsuarios.Pagina> listar(
         @PathVariable("id") UUID id,

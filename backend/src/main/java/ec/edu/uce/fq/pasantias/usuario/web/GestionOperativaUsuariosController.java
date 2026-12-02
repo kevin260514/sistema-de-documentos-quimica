@@ -1,6 +1,7 @@
 package ec.edu.uce.fq.pasantias.usuario.web;
 
 import ec.edu.uce.fq.pasantias.auth.exception.InvalidPasswordException;
+import ec.edu.uce.fq.pasantias.usuario.AuditoriaUsuarios.Operacion;
 import ec.edu.uce.fq.pasantias.usuario.GestionOperativaUsuarios;
 import ec.edu.uce.fq.pasantias.usuario.Rol;
 import jakarta.validation.Valid;
@@ -33,6 +34,7 @@ public class GestionOperativaUsuariosController {
     }
 
     @PutMapping("/estado")
+    @AuditarRechazo(Operacion.CAMBIO_ESTADO)
     public ResponseEntity<Void> cambiarEstado(
         @AuthenticationPrincipal Jwt jwt,
         @PathVariable("id") UUID id, @Valid @RequestBody CambioEstado cambio
@@ -41,6 +43,7 @@ public class GestionOperativaUsuariosController {
     }
 
     @PutMapping("/roles")
+    @AuditarRechazo(Operacion.CAMBIO_ROLES)
     public ResponseEntity<Void> cambiarRoles(
         @AuthenticationPrincipal Jwt jwt,
         @PathVariable("id") UUID id, @Valid @RequestBody CambioRoles cambio
@@ -49,6 +52,7 @@ public class GestionOperativaUsuariosController {
     }
 
     @PutMapping("/contrasena-temporal")
+    @AuditarRechazo(Operacion.RESTABLECIMIENTO_CONTRASENA)
     public ResponseEntity<Void> restablecerPassword(
         @AuthenticationPrincipal Jwt jwt,
         @PathVariable("id") UUID id, @Valid @RequestBody CambioPassword cambio

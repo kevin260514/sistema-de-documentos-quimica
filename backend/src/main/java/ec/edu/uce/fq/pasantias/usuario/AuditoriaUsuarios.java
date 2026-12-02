@@ -26,21 +26,43 @@ public class AuditoriaUsuarios {
             """, UUID.randomUUID(), actorId, accion.name(), usuarioId);
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void registrarRechazo(UUID actorId, UUID usuarioId, Operacion operacion, Motivo motivo) {
+        jdbc.update("""
+            INSERT INTO auditoria (id, usuario_id, accion, entidad, entidad_id, rol_efectivo, motivo_rechazo)
+            VALUES (?, ?, ?, 'USUARIO', ?, 'ADMIN', ?)
+            """, UUID.randomUUID(), actorId, operacion.name(), usuarioId, motivo.name());
+    }
+
     @Transactional(readOnly = true)
     public Pagina listar(UUID usuarioId, int pagina, int tamano) {
+        return listar("entidad_id = ?", pagina, tamano, usuarioId);
+    }
+
+    @Transactional(readOnly = true)
+    public Pagina listarRechazos(int pagina, int tamano) {
+        return listar("motivo_rechazo IS NOT NULL", pagina, tamano);
+    }
+
+    private Pagina listar(String condicion, int pagina, int tamano, Object... filtros) {
+        Object[] parametros = java.util.Arrays.copyOf(filtros, filtros.length + 2);
+        parametros[filtros.length] = tamano + 1;
+        parametros[filtros.length + 1] = (long) pagina * tamano;
         List<Evento> eventos = jdbc.query("""
-            SELECT id, usuario_id, rol_efectivo, accion, fecha
+            SELECT id, usuario_id, entidad_id, rol_efectivo, accion, fecha, motivo_rechazo
             FROM auditoria
-            WHERE entidad = 'USUARIO' AND entidad_id = ? AND rol_efectivo = 'ADMIN'
+            WHERE entidad = 'USUARIO' AND rol_efectivo = 'ADMIN' AND %s
             ORDER BY fecha DESC, id DESC
             LIMIT ? OFFSET ?
-            """, (fila, numero) -> new Evento(
+            """.formatted(condicion), (fila, numero) -> new Evento(
                 fila.getObject("id", UUID.class),
                 fila.getObject("usuario_id", UUID.class),
+                fila.getObject("entidad_id", UUID.class),
                 fila.getString("rol_efectivo"),
                 fila.getString("accion"),
-                fila.getObject("fecha", OffsetDateTime.class).toInstant()
-            ), usuarioId, tamano + 1, (long) pagina * tamano);
+                fila.getObject("fecha", OffsetDateTime.class).toInstant(),
+                fila.getString("motivo_rechazo")
+            ), parametros);
         boolean haySiguiente = eventos.size() > tamano;
         return new Pagina(List.copyOf(haySiguiente ? eventos.subList(0, tamano) : eventos),
             pagina, haySiguiente);
@@ -51,7 +73,16 @@ public class AuditoriaUsuarios {
         CUENTA_DESACTIVADA, CUENTA_REACTIVADA, CONTRASENA_RESTABLECIDA
     }
 
-    public record Evento(UUID id, UUID actorId, String rolEfectivo, String accion, Instant fecha) {}
+    public enum Operacion {
+        ALTA_CUENTA, EDICION_DATOS_PERSONALES, CAMBIO_ESTADO, CAMBIO_ROLES, RESTABLECIMIENTO_CONTRASENA
+    }
+
+    public enum Motivo {
+        DATOS_INVALIDOS, CUENTA_PROTEGIDA, CUENTA_NO_ENCONTRADA, DATOS_DUPLICADOS
+    }
+
+    public record Evento(UUID id, UUID actorId, UUID usuarioId, String rolEfectivo,
+                         String accion, Instant fecha, String motivoRechazo) {}
 
     public record Pagina(List<Evento> eventos, int pagina, boolean haySiguiente) {}
 }

@@ -1,6 +1,7 @@
 package ec.edu.uce.fq.pasantias.usuario.web;
 
 import ec.edu.uce.fq.pasantias.usuario.EdicionUsuarios;
+import ec.edu.uce.fq.pasantias.usuario.AuditoriaUsuarios.Operacion;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -27,6 +28,7 @@ public class EdicionUsuariosController {
     }
 
     @PutMapping("/api/admin/usuarios/{id}/datos-personales")
+    @AuditarRechazo(Operacion.EDICION_DATOS_PERSONALES)
     public ResponseEntity<Void> editar(
         @AuthenticationPrincipal Jwt jwt,
         @PathVariable("id") UUID id,
