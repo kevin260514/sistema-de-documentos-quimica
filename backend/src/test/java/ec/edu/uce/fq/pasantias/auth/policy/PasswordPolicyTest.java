@@ -1,4 +1,3 @@
-
 package ec.edu.uce.fq.pasantias.auth.policy;
 
 import ec.edu.uce.fq.pasantias.auth.exception.InvalidPasswordException;
@@ -341,6 +340,69 @@ class PasswordPolicyTest {
 
         assertFalse(
             exception.getMessage().contains(password)
+        );
+    }
+
+
+    @Test
+    void debeRechazarContrasenasComunes() {
+
+        for (String password : java.util.List.of(
+            "password12345678",
+            "123456789012345",
+            "1234567890123456",
+            "qwertyuiopasdfgh",
+            "administrator123",
+            "contrasena123456"
+        )) {
+
+            assertThrows(
+                InvalidPasswordException.class,
+                () -> passwordPolicy.validarNuevaPassword(password)
+            );
+        }
+    }
+
+    @Test
+    void debeRechazarPasswordComunSinDistinguirMayusculas() {
+
+        assertThrows(
+            InvalidPasswordException.class,
+            () -> passwordPolicy.validarNuevaPassword(
+                "PASSWORD12345678"
+            )
+        );
+    }
+
+    @Test
+    void debeValidarLimitesTecnicosSinExcepciones() {
+
+        assertAll(
+            () -> assertTrue(
+                passwordPolicy.cumpleLimitesTecnicos("abc123")
+            ),
+            () -> assertFalse(
+                passwordPolicy.cumpleLimitesTecnicos(null)
+            ),
+            () -> assertFalse(
+                passwordPolicy.cumpleLimitesTecnicos("")
+            ),
+            () -> assertFalse(
+                passwordPolicy.cumpleLimitesTecnicos("a".repeat(73))
+            ),
+            () -> assertFalse(
+                passwordPolicy.cumpleLimitesTecnicos("\uD800")
+            )
+        );
+    }
+
+    @Test
+    void debePermitirVerificarPasswordComunExistente() {
+
+        assertTrue(
+            passwordPolicy.cumpleLimitesTecnicos(
+                "password12345678"
+            )
         );
     }
 }

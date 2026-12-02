@@ -1,8 +1,8 @@
-
 package ec.edu.uce.fq.pasantias.auth.jwt;
 
 import ec.edu.uce.fq.pasantias.auth.model.AccessToken;
 import ec.edu.uce.fq.pasantias.auth.model.AuthResult;
+import ec.edu.uce.fq.pasantias.auth.model.RefreshTokenResult;
 import ec.edu.uce.fq.pasantias.config.AppProperties;
 import ec.edu.uce.fq.pasantias.config.JwtConfig;
 import ec.edu.uce.fq.pasantias.config.SecurityConfig;
@@ -28,6 +28,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
@@ -94,6 +95,8 @@ class JwtHttpSecurityIntegrationTest {
         UUID.fromString(
             "550e8400-e29b-41d4-a716-446655440000"
         );
+
+    private static final UUID SESSION_ID = UUID.fromString("550e8400-e29b-41d4-a716-446655440001");
 
     private static final String TEST_SECRET =
         generarSecreto();
@@ -721,7 +724,7 @@ class JwtHttpSecurityIntegrationTest {
         mockMvc.perform(
             post("/api/auth/login")
         )
-        .andExpect(status().isUnauthorized());
+        .andExpect(status().isForbidden());
     }
 
     @Test
@@ -933,7 +936,7 @@ class JwtHttpSecurityIntegrationTest {
             passwordChangeRequired
         );
 
-        return jwtService.generarAccessToken(result);
+        return jwtService.generarAccessToken(result, sesionDePrueba());
     }
 
     private String bearer(AccessToken token) {
@@ -962,6 +965,7 @@ class JwtHttpSecurityIntegrationTest {
                 .issuedAt(issuedAt)
                 .expiresAt(expiresAt)
                 .id(UUID.randomUUID().toString())
+                .claim(JwtClaims.SESSION_ID, SESSION_ID.toString())
                 .claim(
                     JwtClaims.ROLES,
                     List.of("ESTUDIANTE")
@@ -982,6 +986,11 @@ class JwtHttpSecurityIntegrationTest {
                 claims
             )
         ).getTokenValue();
+    }
+
+    private static RefreshTokenResult sesionDePrueba() {
+        return new RefreshTokenResult(USER_ID, SESSION_ID, "A".repeat(43),
+            NOW, NOW.plusSeconds(28800));
     }
 
     private static String generarSecreto() {
@@ -1008,6 +1017,21 @@ class JwtHttpSecurityIntegrationTest {
         JwtAuthenticationEntryPoint.class
     })
     static class TestConfig {
+
+        @Bean
+        SessionAccessValidator sessionAccessValidator() {
+            SessionAccessValidator validator = org.mockito.Mockito.mock(SessionAccessValidator.class);
+            org.mockito.Mockito.when(validator.validate(org.mockito.ArgumentMatchers.any(Jwt.class)))
+                .thenAnswer(invocation -> {
+                    Jwt jwt = invocation.getArgument(0);
+                    return USER_ID.toString().equals(jwt.getSubject())
+                        && SESSION_ID.toString().equals(jwt.getClaims().get(JwtClaims.SESSION_ID))
+                        ? org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success()
+                        : org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.failure(
+                            new org.springframework.security.oauth2.core.OAuth2Error("invalid_token"));
+                });
+            return validator;
+        }
 
         @Bean
         Clock clock() {

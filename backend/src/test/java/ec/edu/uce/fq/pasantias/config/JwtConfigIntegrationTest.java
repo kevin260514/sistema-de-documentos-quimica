@@ -1,4 +1,3 @@
-
 package ec.edu.uce.fq.pasantias.config;
 
 import ec.edu.uce.fq.pasantias.auth.exception.JwtConfigurationException;
@@ -6,8 +5,10 @@ import ec.edu.uce.fq.pasantias.auth.jwt.JwtClaims;
 import ec.edu.uce.fq.pasantias.auth.jwt.JwtClaimsValidator;
 import ec.edu.uce.fq.pasantias.auth.jwt.JwtPropertiesValidator;
 import ec.edu.uce.fq.pasantias.auth.jwt.JwtService;
+import ec.edu.uce.fq.pasantias.auth.jwt.SessionAccessValidator;
 import ec.edu.uce.fq.pasantias.auth.model.AccessToken;
 import ec.edu.uce.fq.pasantias.auth.model.AuthResult;
+import ec.edu.uce.fq.pasantias.auth.model.RefreshTokenResult;
 import ec.edu.uce.fq.pasantias.usuario.AuthOrigen;
 import ec.edu.uce.fq.pasantias.usuario.Rol;
 
@@ -45,6 +46,8 @@ class JwtConfigIntegrationTest {
 
     private static final String AUDIENCE =
         "pasantias-fq-api-test";
+
+    private static final UUID SESSION_ID = UUID.fromString("550e8400-e29b-41d4-a716-446655440001");
 
     private static final String TEST_SECRET =
         generarSecreto(32);
@@ -235,7 +238,7 @@ class JwtConfigIntegrationTest {
 
             AccessToken token =
                 service.generarAccessToken(
-                    crearAuthResult(false)
+                    crearAuthResult(false), sesionDePrueba()
                 );
 
             Jwt jwt = decoder.decode(
@@ -310,7 +313,7 @@ class JwtConfigIntegrationTest {
 
             AccessToken token =
                 service.generarAccessToken(
-                    crearAuthResult(true)
+                    crearAuthResult(true), sesionDePrueba()
                 );
 
             Jwt jwt = decoder.decode(
@@ -346,7 +349,7 @@ class JwtConfigIntegrationTest {
 
                 AccessToken token =
                     service.generarAccessToken(
-                        crearAuthResult(false)
+                        crearAuthResult(false), sesionDePrueba()
                     );
 
                 Jwt jwt = decoder.decode(
@@ -693,6 +696,11 @@ class JwtConfigIntegrationTest {
         );
     }
 
+    private static RefreshTokenResult sesionDePrueba() {
+        return new RefreshTokenResult(USER_ID, SESSION_ID, "A".repeat(43),
+            NOW, NOW.plusSeconds(28800));
+    }
+
     private static String generarSecreto(
         int length
     ) {
@@ -713,6 +721,21 @@ class JwtConfigIntegrationTest {
         JwtService.class
     })
     static class TestConfiguration {
+
+        @Bean
+        SessionAccessValidator sessionAccessValidator() {
+            SessionAccessValidator validator = org.mockito.Mockito.mock(SessionAccessValidator.class);
+            org.mockito.Mockito.when(validator.validate(org.mockito.ArgumentMatchers.any(Jwt.class)))
+                .thenAnswer(invocation -> {
+                    Jwt jwt = invocation.getArgument(0);
+                    return USER_ID.toString().equals(jwt.getSubject())
+                        && SESSION_ID.toString().equals(jwt.getClaims().get(JwtClaims.SESSION_ID))
+                        ? org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success()
+                        : org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.failure(
+                            new org.springframework.security.oauth2.core.OAuth2Error("invalid_token"));
+                });
+            return validator;
+        }
 
         @Bean
         Clock clock() {

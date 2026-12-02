@@ -1,5 +1,4 @@
 
-
 package ec.edu.uce.fq.pasantias.auth.service;
 
 import ec.edu.uce.fq.pasantias.auth.exception.InvalidCredentialsException;
@@ -15,10 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Objects;
 
 /**
- * Punto de entrada de autenticacion de la aplicacion.
+ * Application authentication entry point.
  *
- * Coordina la autenticacion de credenciales y la
- * emision inicial de sesiones.
+ * Coordinates credential authentication
+ * and initial session issuance.
  */
 @Service
 public class AuthenticationService {
@@ -75,17 +74,19 @@ public class AuthenticationService {
     // =====================================================
 
     /**
-     * Autentica al usuario y establece una nueva sesion.
+     * Authenticates the user and creates a new session.
      *
-     * La verificacion de credenciales y la persistencia
-     * del refresh token se ejecutan atomicamente dentro
-     * del servicio transaccional.
+     * Participates in the transaction coordinated by
+     * SessionService to ensure atomic refresh and
+     * access token issuance.
      *
-     * Los rechazos se comunican despues de finalizar
-     * la transaccion, preservando los intentos fallidos.
+     * Invalid credential rejections do not trigger
+     * rollback, preserving failed login attempts
+     * and account lockout information.
      */
     @Transactional(
-        propagation = Propagation.NEVER
+        propagation = Propagation.REQUIRED,
+        noRollbackFor = InvalidCredentialsException.class
     )
     public SessionAuthenticationOutcome autenticarConSesion(
         AuthCredentials credentials,
