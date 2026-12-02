@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.authorization.AuthorityAuthorizationManager;
 import org.springframework.security.web.csrf.CsrfFilter;
@@ -25,6 +26,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 
 @Configuration
 @EnableMethodSecurity
@@ -47,6 +49,11 @@ public class SecurityConfig {
 
         BearerTokenAccessDeniedHandler accessDeniedHandler =
             new BearerTokenAccessDeniedHandler();
+
+        AuthorizationManager<RequestAuthorizationContext> accesoAdmin = AuthorizationManagers.allOf(
+            (authentication, context) -> new AuthorizationDecision(authApiEnabled),
+            AuthorityAuthorizationManager.hasRole("ADMIN")
+        );
 
         http
             .cors(cors -> cors.configurationSource(authHttpSecurity.corsSource()))
@@ -98,10 +105,9 @@ public class SecurityConfig {
                     "/api/auth/change-password").access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(authApiEnabled && authentication.get() instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken jwt && jwt.isAuthenticated()))
                 .requestMatchers("/api/auth/**").denyAll()
                 .requestMatchers(HttpMethod.GET, "/api/admin/usuarios", "/api/admin/usuarios/{id}")
-                .access(AuthorizationManagers.allOf(
-                    (authentication, context) -> new AuthorizationDecision(authApiEnabled),
-                    AuthorityAuthorizationManager.hasRole("ADMIN")
-                ))
+                .access(accesoAdmin)
+                .requestMatchers(HttpMethod.PUT, "/api/admin/usuarios/{id}/datos-personales")
+                .access(accesoAdmin)
                 .requestMatchers("/api/admin/**").denyAll()
                 .anyRequest()
                 .access(passwordChangeManager)

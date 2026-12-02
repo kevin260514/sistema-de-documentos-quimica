@@ -24,6 +24,7 @@ import org.springframework.security.web.FilterChainProxy;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
@@ -32,6 +33,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Clock;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -460,6 +462,105 @@ class AuthenticationApiIntegrationTest
         mvc.perform(post("/api/admin/usuarios").secure(true)
                 .header(HttpHeaders.AUTHORIZATION, autorizacion))
             .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void laEdicionDeCuentasExigeAdminConContrasenaActualizada() throws Exception {
+        String datos = datosPersonales(correo);
+        mvc.perform(put("/api/admin/usuarios/{id}/datos-personales", usuarioId).secure(true)
+                .contentType(MediaType.APPLICATION_JSON).content(datos))
+            .andExpect(status().isUnauthorized());
+
+        jdbcTemplate.update("UPDATE usuario SET debe_cambiar_password = false WHERE id = ?", usuarioId);
+        String estudiante = iniciarSesion().accessToken();
+        editarDatos(usuarioId, estudiante, datos)
+            .andExpect(status().isForbidden());
+
+        jdbcTemplate.update("INSERT INTO usuario_rol (usuario_id, rol) VALUES (?, 'ADMIN')", usuarioId);
+        jdbcTemplate.update("UPDATE usuario SET debe_cambiar_password = true WHERE id = ?", usuarioId);
+        editarDatos(usuarioId, iniciarSesion().accessToken(), datos)
+            .andExpect(status().isForbidden());
+
+        assertEquals("Usuario", usuarios.findById(usuarioId).orElseThrow().getNombres());
+    }
+
+    @Test
+    void adminEditaDatosPersonalesSinCambiarElRestoDeLaCuenta() throws Exception {
+        String token = iniciarAdmin();
+        String nuevoCorreo = "Edicion-" + UUID.randomUUID() + "@example.com";
+        String datos = datosPersonales(nuevoCorreo);
+        Usuario anterior = usuarios.findById(usuarioId).orElseThrow();
+
+        editarDatos(usuarioId, token, datos)
+            .andExpect(status().isNoContent())
+            .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
+        editarDatos(usuarioId, token, datos)
+            .andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/admin/usuarios/{id}", usuarioId).secure(true)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.usuario.nombres").value("Nombre editado"))
+            .andExpect(jsonPath("$.usuario.apellidos").value("Apellido editado"))
+            .andExpect(jsonPath("$.usuario.correo").value(nuevoCorreo.toLowerCase(Locale.ROOT)))
+            .andExpect(jsonPath("$.usuario.activo").value(true))
+            .andExpect(jsonPath("$.roles[0]").value("ESTUDIANTE"))
+            .andExpect(jsonPath("$.roles[1]").value("ADMIN"));
+
+        Usuario editado = usuarios.findById(usuarioId).orElseThrow();
+        assertEquals(anterior.getCedula(), editado.getCedula());
+        assertEquals(anterior.getPasswordHash(), editado.getPasswordHash());
+        assertEquals(anterior.isDebeCambiarPassword(), editado.isDebeCambiarPassword());
+    }
+
+    @Test
+    void rechazaEdicionesInvalidasOConCorreoDuplicadoSinCambiosParciales() throws Exception {
+        String token = iniciarAdmin();
+        editarDatos(usuarioId, token, datosPersonales("correo-invalido"))
+            .andExpect(status().isBadRequest());
+        editarDatos(UUID.randomUUID(), token, datosPersonales(correo))
+            .andExpect(status().isNotFound());
+
+        UUID otraCuenta = UUID.randomUUID();
+        String otroCorreo = "duplicado-" + otraCuenta + "@example.com";
+        jdbcTemplate.update("""
+            INSERT INTO usuario (id, cedula, nombres, apellidos, correo, password_hash)
+            SELECT ?, '0000000086', nombres, apellidos, ?, password_hash FROM usuario WHERE id = ?
+            """, otraCuenta, otroCorreo, usuarioId);
+        try {
+            editarDatos(usuarioId, token, datosPersonales(otroCorreo.toUpperCase(Locale.ROOT)))
+                .andExpect(status().isConflict());
+
+            Usuario persistido = usuarios.findById(usuarioId).orElseThrow();
+            assertEquals("Usuario", persistido.getNombres());
+            assertEquals("API", persistido.getApellidos());
+            assertEquals(correo, persistido.getCorreo());
+        } finally {
+            jdbcTemplate.update("DELETE FROM usuario WHERE id = ?", otraCuenta);
+        }
+    }
+
+    private String iniciarAdmin() throws Exception {
+        jdbcTemplate.update("INSERT INTO usuario_rol (usuario_id, rol) VALUES (?, 'ADMIN')", usuarioId);
+        jdbcTemplate.update("UPDATE usuario SET debe_cambiar_password = false WHERE id = ?", usuarioId);
+        return iniciarSesion().accessToken();
+    }
+
+    private ResultActions editarDatos(UUID id, String token, String datos)
+            throws Exception {
+        return mvc.perform(put("/api/admin/usuarios/{id}/datos-personales", id).secure(true)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+            .contentType(MediaType.APPLICATION_JSON).content(datos));
+    }
+
+    private String datosPersonales(String correoEditado) {
+        return """
+            {
+              "nombres": " Nombre editado ",
+              "apellidos": "Apellido editado",
+              "correo": "%s"
+            }
+            """.formatted(correoEditado);
     }
 
     private SessionData iniciarSesion()
