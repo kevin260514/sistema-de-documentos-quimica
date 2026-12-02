@@ -67,7 +67,7 @@ export function authPost<T>(action: string, body?: unknown, authorize = false): 
 }
 
 export const api = {
-  get: <T>(path: string) => request<T>(path),
+  get: <T>(path: string, signal?: AbortSignal) => request<T>(path, { signal }),
   post: <T>(path: string, body?: unknown) =>
     request<T>(path, {
       method: 'POST',
