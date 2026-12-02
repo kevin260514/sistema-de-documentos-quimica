@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
@@ -35,6 +36,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -79,6 +83,9 @@ class SessionAtomicityIntegrationTest
 
     @Autowired
     private AuthParameterService authParameterService;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     private TransactionTemplate transaction;
 
@@ -599,6 +606,88 @@ class SessionAtomicityIntegrationTest
             inicial.familiaId(),
             nueva.familiaId()
         );
+    }
+
+
+    @Test
+    void restaurarElRolNoReactivaNingunaSesionAnterior() {
+        SessionResult primera = iniciarSesion();
+        SessionResult segunda = iniciarSesion();
+
+        jdbc.update("DELETE FROM usuario_rol WHERE usuario_id = ? AND rol = ?",
+            usuarioId, Rol.ESTUDIANTE.name());
+        jdbc.update("INSERT INTO usuario_rol (usuario_id, rol) VALUES (?, ?)",
+            usuarioId, Rol.ESTUDIANTE.name());
+
+        List<RefreshToken> tokens = tokenRepository.findByUsuario_Id(usuarioId);
+        assertEquals(2, tokens.size());
+        assertTrue(tokens.stream().allMatch(token ->
+            token.estaRevocado()
+                && token.getMotivoRevocacion() == RefreshTokenRevocationReason.CAMBIO_ROLES));
+
+        for (SessionResult sesion : List.of(primera, segunda)) {
+            assertThrows(JwtException.class,
+                () -> jwtDecoder.decode(sesion.accessToken().tokenValue()));
+            assertThrows(InvalidRefreshTokenException.class,
+                () -> sessionService.renovarSesion(sesion.refreshToken().tokenValue(), IP));
+        }
+
+        assertDoesNotThrow(() -> jwtDecoder.decode(iniciarSesion().accessToken().tokenValue()));
+    }
+
+    @Test
+    void unaOperacionSinCambiosORevertidaConservaLaSesion() {
+        SessionResult sesion = iniciarSesion();
+
+        jdbc.update("UPDATE usuario_rol SET rol = rol WHERE usuario_id = ?", usuarioId);
+        jdbc.update("""
+            INSERT INTO usuario_rol (usuario_id, rol)
+            VALUES (?, ?) ON CONFLICT DO NOTHING
+            """, usuarioId, Rol.ESTUDIANTE.name());
+        transaction.executeWithoutResult(status -> {
+            jdbc.update("UPDATE usuario_rol SET rol = ? WHERE usuario_id = ?",
+                Rol.SECRETARIO.name(), usuarioId);
+            status.setRollbackOnly();
+        });
+
+        assertDoesNotThrow(() -> jwtDecoder.decode(sesion.accessToken().tokenValue()));
+        assertDoesNotThrow(() ->
+            sessionService.renovarSesion(sesion.refreshToken().tokenValue(), IP));
+    }
+
+    @Test
+    void laRenovacionEsperaElCambioDeRolesYRechazaLaSesionRevocada() throws Exception {
+        SessionResult sesion = iniciarSesion();
+
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var refresh = transaction.execute(status -> {
+                int connectionPid = jdbc.queryForObject("SELECT pg_backend_pid()", Integer.class);
+                jdbc.update("UPDATE usuario_rol SET rol = ? WHERE usuario_id = ?",
+                    Rol.SECRETARIO.name(), usuarioId);
+
+                var request = executor.submit(() -> assertThrows(InvalidRefreshTokenException.class,
+                    () -> sessionService.renovarSesion(sesion.refreshToken().tokenValue(), IP)));
+
+                // Confirm the refresh has reached PostgreSQL while this transaction still holds the lock.
+                long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+                while (System.nanoTime() < deadline) {
+                    if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                        SELECT EXISTS (
+                            SELECT 1 FROM pg_stat_activity
+                            WHERE ? = ANY(pg_blocking_pids(pid))
+                        )
+                        """, Boolean.class, connectionPid))) {
+                        return request;
+                    }
+                    LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(10));
+                }
+                return fail("La renovación no esperó el bloqueo de la cuenta");
+            });
+            assertNotNull(refresh);
+            refresh.get(10, TimeUnit.SECONDS);
+        }
+
+        assertThrows(JwtException.class, () -> jwtDecoder.decode(sesion.accessToken().tokenValue()));
     }
 
     private SessionResult iniciarSesion() {
