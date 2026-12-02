@@ -459,7 +459,7 @@ class AuthenticationApiIntegrationTest
         mvc.perform(get("/api/admin/usuarios").param("size", "101").secure(true)
                 .header(HttpHeaders.AUTHORIZATION, autorizacion))
             .andExpect(status().isBadRequest());
-        mvc.perform(post("/api/admin/usuarios").secure(true)
+        mvc.perform(delete("/api/admin/usuarios/{id}", usuarioId).secure(true)
                 .header(HttpHeaders.AUTHORIZATION, autorizacion))
             .andExpect(status().isForbidden());
     }
@@ -563,9 +563,102 @@ class AuthenticationApiIntegrationTest
             """.formatted(correoEditado);
     }
 
-    private SessionData iniciarSesion()
-            throws Exception {
+    @Test
+    void soloAdminConContrasenaActualizadaPuedeDarDeAlta() throws Exception {
+        String datos = datosAlta("0000000087", "alta@example.test", "ESTUDIANTE", PASSWORD);
+        mvc.perform(post("/api/admin/usuarios").secure(true)
+                .contentType(MediaType.APPLICATION_JSON).content(datos))
+            .andExpect(status().isUnauthorized());
 
+        jdbcTemplate.update("UPDATE usuario SET debe_cambiar_password = false WHERE id = ?", usuarioId);
+        crearCuenta(iniciarSesion().accessToken(), datos).andExpect(status().isForbidden());
+        jdbcTemplate.update("INSERT INTO usuario_rol (usuario_id, rol) VALUES (?, 'ADMIN')", usuarioId);
+        jdbcTemplate.update("UPDATE usuario SET debe_cambiar_password = true WHERE id = ?", usuarioId);
+        crearCuenta(iniciarSesion().accessToken(), datos).andExpect(status().isForbidden());
+        assertFalse(usuarios.existsByCedula("0000000087"));
+    }
+
+    @Test
+    void adminCreaCuentaActivaConClaveTemporalYRolInicial() throws Exception {
+        String admin = iniciarAdmin();
+        String correoNuevo = "alta-" + UUID.randomUUID() + "@example.test";
+        var resultado = crearCuenta(admin, datosAlta("0000000087", correoNuevo, "SECRETARIO", PASSWORD))
+            .andExpect(status().isCreated())
+            .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+            .andExpect(jsonPath("$.passwordTemporal").doesNotExist())
+            .andExpect(jsonPath("$.passwordHash").doesNotExist())
+            .andReturn();
+        UUID nuevoId = UUID.fromString(extraerCampo(resultado.getResponse().getContentAsString(), "id"));
+
+        try {
+            assertEquals("/api/admin/usuarios/" + nuevoId,
+                resultado.getResponse().getHeader(HttpHeaders.LOCATION));
+            Usuario nueva = usuarios.findByIdWithRoles(nuevoId).orElseThrow();
+            assertTrue(nueva.isActivo());
+            assertTrue(nueva.isDebeCambiarPassword());
+            assertTrue(nueva.tieneRol(Rol.SECRETARIO));
+            assertNotEquals(PASSWORD, nueva.getPasswordHash());
+            assertTrue(passwordEncoder.matches(PASSWORD, nueva.getPasswordHash()));
+
+            String temporal = iniciarSesion(correoNuevo, PASSWORD).accessToken();
+            mvc.perform(get(BASE + "/me").secure(true)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + temporal))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.debeCambiarPassword").value(true))
+                .andExpect(jsonPath("$.roles[0]").value("SECRETARIO"));
+            mvc.perform(get("/api/admin/usuarios").secure(true)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + temporal))
+                .andExpect(status().isForbidden());
+        } finally {
+            transaction.executeWithoutResult(status -> {
+                jdbcTemplate.update("DELETE FROM refresh_token WHERE usuario_id = ?", nuevoId);
+                jdbcTemplate.update("DELETE FROM usuario_rol WHERE usuario_id = ?", nuevoId);
+                jdbcTemplate.update("DELETE FROM usuario WHERE id = ?", nuevoId);
+            });
+        }
+    }
+
+    @Test
+    void rechazaDuplicadosYAltasInvalidasSinCrearCuentas() throws Exception {
+        String admin = iniciarAdmin();
+        crearCuenta(admin, datosAlta("0000000096", "cedula-repetida@example.test", "ESTUDIANTE", PASSWORD))
+            .andExpect(status().isConflict());
+        crearCuenta(admin, datosAlta("0000000087", correo.toUpperCase(Locale.ROOT), "ESTUDIANTE", PASSWORD))
+            .andExpect(status().isConflict());
+        crearCuenta(admin, datosAlta("0000000087", "alta@example.test", "ADMIN", PASSWORD))
+            .andExpect(status().isBadRequest());
+        crearCuenta(admin, datosAlta("0000000087", "alta@example.test", "ESTUDIANTE", "corta"))
+            .andExpect(status().isBadRequest());
+        crearCuenta(admin, datosAlta("123", "alta@example.test", "ESTUDIANTE", PASSWORD))
+            .andExpect(status().isBadRequest());
+        assertFalse(usuarios.existsByCedula("0000000087"));
+        assertFalse(usuarios.existsByCorreoIgnoreCase("cedula-repetida@example.test"));
+    }
+
+    private ResultActions crearCuenta(String token, String datos) throws Exception {
+        return mvc.perform(post("/api/admin/usuarios").secure(true)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+            .contentType(MediaType.APPLICATION_JSON).content(datos));
+    }
+
+    private String datosAlta(String cedula, String correoNuevo, String rol, String temporal) {
+        return """
+            {
+              "cedula": "%s",
+              "nombres": "Persona",
+              "apellidos": "De prueba",
+              "correo": "%s",
+              "rol": "%s",
+              "passwordTemporal": "%s"
+            }
+            """.formatted(cedula, correoNuevo, rol, temporal);
+    }
+
+    private SessionData iniciarSesion() throws Exception {
+        return iniciarSesion(correo, PASSWORD);
+    }
+
+    private SessionData iniciarSesion(String correoCuenta, String password) throws Exception {
         CsrfData csrf = obtenerCsrf();
 
         MvcResult resultado = mvc.perform(
@@ -575,7 +668,7 @@ class AuthenticationApiIntegrationTest
                 .header(csrf.header(), csrf.token())
                 .header(HttpHeaders.ORIGIN, ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(loginBody(PASSWORD))
+                .content(loginBody(correoCuenta, password))
         )
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.accessToken").isNotEmpty())
@@ -617,13 +710,16 @@ class AuthenticationApiIntegrationTest
     }
 
     private String loginBody(String password) {
+        return loginBody(correo, password);
+    }
 
+    private String loginBody(String correoCuenta, String password) {
         return """
             {
                 "correo": "%s",
                 "password": "%s"
             }
-            """.formatted(correo, password);
+            """.formatted(correoCuenta, password);
     }
 
     // =====================================================
