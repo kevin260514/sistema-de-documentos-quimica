@@ -7,6 +7,10 @@ import ec.edu.uce.fq.pasantias.auth.jwt.JwtPasswordChangeAuthorizationManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManagers;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -93,6 +97,12 @@ public class SecurityConfig {
                     "/api/auth/logout", "/api/auth/logout-all",
                     "/api/auth/change-password").access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(authApiEnabled && authentication.get() instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken jwt && jwt.isAuthenticated()))
                 .requestMatchers("/api/auth/**").denyAll()
+                .requestMatchers(HttpMethod.GET, "/api/admin/usuarios", "/api/admin/usuarios/{id}")
+                .access(AuthorizationManagers.allOf(
+                    (authentication, context) -> new AuthorizationDecision(authApiEnabled),
+                    AuthorityAuthorizationManager.hasRole("ADMIN")
+                ))
+                .requestMatchers("/api/admin/**").denyAll()
                 .anyRequest()
                 .access(passwordChangeManager)
             )
