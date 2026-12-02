@@ -1,6 +1,6 @@
-# SPEC-008 Administrator account lookup and editing
+# SPEC-008 Administrator account lookup, editing and creation
 
-This part of SPEC-008 lets an administrator list accounts, open an account detail and edit personal data. The frontend exposes it on `/admin`.
+This part of SPEC-008 lets an administrator list accounts, open an account detail, edit personal data and create local accounts. The frontend exposes it on `/admin`.
 
 ## Access
 
@@ -23,8 +23,17 @@ The API returns 204 after saving, 400 for invalid fields, 401 without a valid JW
 
 In `/admin`, open an account's detail, select **Editar datos personales**, and save or cancel. After a successful save, the list and detail are refreshed.
 
+## Account creation
+
+`POST /api/admin/usuarios` creates a local active account with one initial role and mandatory password change. It requires the same administrator permissions as editing. The JSON body supplies `cedula` (exactly ten digits), `nombres`, `apellidos`, `correo`, `rol` and `passwordTemporal`. The initial role is `ESTUDIANTE`, `SECRETARIO` or `SUBDECANO`. This endpoint rejects `ADMIN`.
+
+The backend validates the temporary password with the existing password policy and stores its BCrypt hash. It returns 201 with the account `id` and a `Location` header pointing to the account detail. It returns 400 for invalid input or an unsupported role, 401 without a valid JWT, 403 without the required authority and 409 for duplicate identity number or email. The database enforces uniqueness and the account and its role are saved in the same transaction. The identity number validation covers structure. The institutional email domain and any additional identity validation await confirmation.
+
+In `/admin`, select **Crear cuenta**, fill in the account data and an initial password, then save. The created account's detail shows the assigned role and pending password change.
+
 ## Verification
 
 - HTTP integration tests use Spring Security, signed JWT sessions and a disposable PostgreSQL database. They cover 401, 403 for students and admins with temporary passwords, pagination bounds, missing IDs, and response field restrictions. The editing tests cover valid updates, forbidden requests, invalid email, duplicate email and rollback of the other fields.
 - The local scenario in Edge used 22 fictional accounts, displayed 20 on the first page and two on the second, and confirmed the detail, student redirect, 403 and anonymous 401.
 - The local editing scenario in Edge confirmed a rejected duplicate (409), a valid save (204) and persistence after reloading the page.
+- The local account creation scenario in Edge confirmed a successful creation (201), a rejected duplicate (409), mandatory password change (204) and access to the Secretary dashboard with the new password.
