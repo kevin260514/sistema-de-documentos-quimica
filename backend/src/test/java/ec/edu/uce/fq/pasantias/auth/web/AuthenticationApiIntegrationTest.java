@@ -403,6 +403,65 @@ class AuthenticationApiIntegrationTest
     // TEST HELPERS
     // =====================================================
 
+    @Test
+    void consultarUsuariosRequiereUnaSesion() throws Exception {
+        mvc.perform(get("/api/admin/usuarios").secure(true))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/usuarios/{id}", usuarioId).secure(true))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void consultarUsuariosRequiereAdminConContrasenaActualizada() throws Exception {
+        jdbcTemplate.update("UPDATE usuario SET debe_cambiar_password = false WHERE id = ?", usuarioId);
+        String estudiante = iniciarSesion().accessToken();
+        mvc.perform(get("/api/admin/usuarios").secure(true)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + estudiante))
+            .andExpect(status().isForbidden());
+
+        jdbcTemplate.update("INSERT INTO usuario_rol (usuario_id, rol) VALUES (?, 'ADMIN')", usuarioId);
+        jdbcTemplate.update("UPDATE usuario SET debe_cambiar_password = true WHERE id = ?", usuarioId);
+        String temporal = iniciarSesion().accessToken();
+        mvc.perform(get("/api/admin/usuarios/{id}", usuarioId).secure(true)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + temporal))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminConsultaCuentasSinExponerDatosDeAutenticacion() throws Exception {
+        jdbcTemplate.update("INSERT INTO usuario_rol (usuario_id, rol) VALUES (?, 'ADMIN')", usuarioId);
+        jdbcTemplate.update("UPDATE usuario SET debe_cambiar_password = false WHERE id = ?", usuarioId);
+        String autorizacion = "Bearer " + iniciarSesion().accessToken();
+
+        mvc.perform(get("/api/admin/usuarios").param("size", "1").secure(true)
+                .header(HttpHeaders.AUTHORIZATION, autorizacion))
+            .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+            .andExpect(jsonPath("$.pagina").value(0))
+            .andExpect(jsonPath("$.usuarios.length()").value(1))
+            .andExpect(jsonPath("$.usuarios[0].passwordHash").doesNotExist());
+
+        mvc.perform(get("/api/admin/usuarios/{id}", usuarioId).secure(true)
+                .header(HttpHeaders.AUTHORIZATION, autorizacion))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.usuario.id").value(usuarioId.toString()))
+            .andExpect(jsonPath("$.usuario.activo").value(true))
+            .andExpect(jsonPath("$.usuario.passwordHash").doesNotExist())
+            .andExpect(jsonPath("$.usuario.cedula").doesNotExist())
+            .andExpect(jsonPath("$.roles[0]").value("ESTUDIANTE"))
+            .andExpect(jsonPath("$.roles[1]").value("ADMIN"));
+
+        mvc.perform(get("/api/admin/usuarios/{id}", UUID.randomUUID()).secure(true)
+                .header(HttpHeaders.AUTHORIZATION, autorizacion))
+            .andExpect(status().isNotFound());
+        mvc.perform(get("/api/admin/usuarios").param("size", "101").secure(true)
+                .header(HttpHeaders.AUTHORIZATION, autorizacion))
+            .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/admin/usuarios").secure(true)
+                .header(HttpHeaders.AUTHORIZATION, autorizacion))
+            .andExpect(status().isForbidden());
+    }
+
     private SessionData iniciarSesion()
             throws Exception {
 
