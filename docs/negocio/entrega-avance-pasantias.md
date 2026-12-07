@@ -1,6 +1,23 @@
 # Entrega del avance de pasantías
 
-Este avance permite iniciar sesión como estudiante, consultar expedientes propios y crear un borrador. El punto de partida fue `dev` en `aaf9c1c`. La autenticación, la administración de cuentas y la matriz de estados ya existían en ese punto.
+Este avance permite iniciar sesión como estudiante, consultar expedientes propios y crear un borrador. El punto de partida fue `dev` en `aaf9c1c`. Ese punto de partida ya incluía los PR de autenticación y administración que se detallan abajo, además de la matriz de estados del proyecto.
+
+## Historial del aporte individual
+
+Estos diez PR se abrieron desde **Ricardo Paul Chapi Velasco (`Paulzdxgery`)** entre el 1 y el 6 de diciembre de 2026, hora de Ecuador. La columna de estado corresponde al momento del traspaso.
+
+| PR | Aporte incorporado | Estado |
+| --- | --- | --- |
+| [#31](https://github.com/kevin260514/sistema-de-documentos-quimica/pull/31) | Inicio y cierre de sesión en React, restauración y renovación de sesión y cambio obligatorio de contraseña. | Integrado en `dev` |
+| [#32](https://github.com/kevin260514/sistema-de-documentos-quimica/pull/32) | Revocación de sesiones cuando cambian los roles de una cuenta. | Integrado en `dev` |
+| [#38](https://github.com/kevin260514/sistema-de-documentos-quimica/pull/38) | Listado y detalle de cuentas en el panel de administración. | Integrado en `dev` |
+| [#39](https://github.com/kevin260514/sistema-de-documentos-quimica/pull/39) | Edición administrativa de datos personales. | Integrado en `dev` |
+| [#40](https://github.com/kevin260514/sistema-de-documentos-quimica/pull/40) | Alta de cuentas con rol inicial y contraseña temporal. | Integrado en `dev` |
+| [#41](https://github.com/kevin260514/sistema-de-documentos-quimica/pull/41) | Cambios de estado y roles de cuentas operativas. | Integrado en `dev` |
+| [#42](https://github.com/kevin260514/sistema-de-documentos-quimica/pull/42) | Restablecimiento de contraseñas y consulta del historial de auditoría. | Integrado en `dev` |
+| [#43](https://github.com/kevin260514/sistema-de-documentos-quimica/pull/43) | Auditoría de operaciones administrativas rechazadas y consulta global o por cuenta. | Integrado en `dev` |
+| [#44](https://github.com/kevin260514/sistema-de-documentos-quimica/pull/44) | Consulta paginada de expedientes propios, con estado y observación vigente. | Integrado en `dev` |
+| [#45](https://github.com/kevin260514/sistema-de-documentos-quimica/pull/45) | Creación de borradores en el período activo y guía de continuidad. | Abierto para revisión |
 
 ## Cambios entregados
 
@@ -93,5 +110,9 @@ La suite general de 1.633 pruebas pasó en el avance de consulta. Para el borrad
 2. **Adjuntar documentos.** Confirma con el equipo los tipos obligatorios y límites. Valida estado y propiedad, registra hash y versión, y define cómo reconciliar errores entre el almacenamiento y PostgreSQL.
 3. **Enviar a Secretaría.** Implementa T01 tras validar elegibilidad, período, campos y documentos. Guarda transición y auditoría en la misma transacción y aplica las reglas de notificaciones.
 4. **Revisar la solicitud.** Implementa T02 y T03 con permisos de Secretaría, comentario obligatorio al observar y pruebas de autorización y concurrencia.
+
+Para empezar, comprueba el estado del PR #45. Si sigue abierto, usa su rama para probar el avance de borradores. Cuando esté integrado, actualiza `dev` y crea desde allí tu rama para editar el borrador.
+
+Antes de conectar la edición al formulario, prueba que la API permita editar un borrador propio, rechace los de otros estudiantes y detecte una versión desactualizada. Comprueba también que una edición no cambie el estado del expediente. Esos casos permiten cerrar la primera entrega sin depender todavía de la carga de documentos.
 
 Abre cada entrega en una rama desde `dev`. Si cambia el esquema, agrega una migración Flyway. Guarda los secretos locales fuera de Git y usa la configuración HTTP solo para la demo en la máquina.
