@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { api } from '../../api/client'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
 
 interface Tramite {
@@ -27,6 +27,14 @@ export function MisTramitesPage() {
 
 function Listado({ usuarioId }: { usuarioId: string }) {
   const [pagina, setPagina] = useState(0)
+  const queryClient = useQueryClient()
+  const crear = useMutation({
+    mutationFn: () => api.post<{ id: string }>('/pasantias/mias'),
+    onSuccess: async () => {
+      setPagina(0)
+      await queryClient.invalidateQueries({ queryKey: ['mis-tramites', usuarioId] })
+    },
+  })
   const listado = useQuery({
     queryKey: ['mis-tramites', usuarioId, pagina],
     queryFn: ({ signal }) => api.get<PaginaTramites>(`/pasantias/mias?page=${pagina}`, signal),
@@ -36,7 +44,20 @@ function Listado({ usuarioId }: { usuarioId: string }) {
 
   return (
     <section className="space-y-4">
-      <h2 className="text-xl font-semibold">Mis trámites</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Mis trámites</h2>
+        <button type="button" className={boton} disabled={crear.isPending} onClick={() => crear.mutate()}>
+          {crear.isPending ? 'Creando…' : 'Crear borrador'}
+        </button>
+      </div>
+      {crear.isSuccess && <p role="status">Borrador creado.</p>}
+      {crear.isError && (
+        <p role="alert" className="text-sm text-red-700">
+          {crear.error instanceof ApiError && crear.error.status === 409
+            ? 'Para crear un borrador necesitas una ficha de estudiante, un período activo y no tener otro trámite activo.'
+            : 'No pudimos crear el borrador. Inténtalo de nuevo.'}
+        </p>
+      )}
       {listado.isPending && <p role="status">Cargando trámites…</p>}
       {listado.isError && (
         <div className="space-y-2">

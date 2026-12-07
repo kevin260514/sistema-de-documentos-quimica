@@ -114,7 +114,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/admin/usuarios")
                 .access(accesoAdmin)
                 .requestMatchers("/api/admin/**").denyAll()
-                .requestMatchers(HttpMethod.GET, "/api/pasantias/mias")
+                .requestMatchers("/api/pasantias/mias")
                 .access(AuthorizationManagers.allOf(
                     (authentication, context) -> new AuthorizationDecision(authApiEnabled),
                     AuthorityAuthorizationManager.hasRole("ESTUDIANTE"),

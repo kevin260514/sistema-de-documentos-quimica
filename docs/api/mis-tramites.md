@@ -5,3 +5,7 @@
 La respuesta contiene `tramites`, `pagina` y `haySiguiente`. Cada elemento contiene `id`, `periodo`, `entidad`, `estado`, `actualizadoEn` y `observacion`. La entidad puede ser nula en borradores. La observación es el último comentario registrado para la etapa que está siendo observada, de solicitud o de evidencias. Una página sin trámites devuelve una lista vacía.
 
 Para probar el flujo en un entorno local de desarrollo, activa la API de autenticación con `APP_SECURITY_AUTH_API_ENABLED=true` en el proceso del backend. La API requiere un JWT válido y rol ESTUDIANTE. Las cuentas con cambio de contraseña pendiente deben completarlo antes de consultar. `page` debe ser mayor o igual a cero y `size` admite 1 a 50. La respuesta usa `Cache-Control: no-store`.
+
+## Creación de borrador
+
+`POST /api/pasantias/mias` crea un borrador para la ficha del estudiante autenticado en el período activo. Devuelve 201 con `id`. Devuelve 409 si no existe ficha o período activo, o si ya existe un trámite activo. La restricción de PostgreSQL impide dos trámites activos aun con solicitudes concurrentes. El borrador y su evento de auditoría se guardan en la misma transacción. Este paso crea únicamente el borrador según RN6, RN7 y RN9. El envío requiere los datos, documentos y guardas de elegibilidad del flujo completo.
