@@ -1,0 +1,64 @@
+package ec.edu.uce.fq.pasantias.pasantia;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+
+/** Consulta un trámite filtrando siempre por su dueño (RN3). */
+@Service
+public class ConsultaDetalleTramite {
+
+    private final JdbcClient jdbc;
+
+    public ConsultaDetalleTramite(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public Optional<DetalleTramite> buscar(UUID usuario, UUID tramite) {
+        return jdbc.sql("""
+                SELECT p.id, p.estado, p.version, pa.nombre AS periodo, p.entidad_id,
+                       e.ruc, e.nombre, e.direccion, e.contacto_nombre, e.contacto_correo, e.contacto_telefono,
+                       p.tutor_empresarial, p.tutor_academico, p.fecha_inicio, p.fecha_fin, p.horas,
+                       p.actualizado_en
+                FROM pasantia p
+                JOIN estudiante s ON s.id = p.estudiante_id
+                JOIN periodo_academico pa ON pa.id = p.periodo_id
+                LEFT JOIN entidad_receptora e ON e.id = p.entidad_id
+                WHERE p.id = :tramite AND s.usuario_id = :usuario
+                """)
+            .param("tramite", tramite)
+            .param("usuario", usuario)
+            .query((rs, fila) -> leer(rs))
+            .optional();
+    }
+
+    private static DetalleTramite leer(ResultSet rs) throws SQLException {
+        String estado = rs.getString("estado");
+        return new DetalleTramite(
+            rs.getObject("id", UUID.class),
+            estado,
+            EstadoPasantia.valueOf(estado) == EstadoPasantia.BORRADOR,
+            rs.getLong("version"),
+            rs.getString("periodo"),
+            leerEntidad(rs),
+            rs.getString("tutor_empresarial"),
+            rs.getString("tutor_academico"),
+            rs.getObject("fecha_inicio", LocalDate.class),
+            rs.getObject("fecha_fin", LocalDate.class),
+            rs.getObject("horas", Integer.class),
+            rs.getObject("actualizado_en", OffsetDateTime.class));
+    }
+
+    private static EntidadReceptora leerEntidad(ResultSet rs) throws SQLException {
+        if (rs.getObject("entidad_id") == null) {
+            return null;
+        }
+        return new EntidadReceptora(rs.getString("ruc"), rs.getString("nombre"), rs.getString("direccion"),
+            rs.getString("contacto_nombre"), rs.getString("contacto_correo"), rs.getString("contacto_telefono"));
+    }
+}

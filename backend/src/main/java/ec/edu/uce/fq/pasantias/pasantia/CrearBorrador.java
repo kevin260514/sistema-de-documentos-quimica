@@ -1,5 +1,6 @@
 package ec.edu.uce.fq.pasantias.pasantia;
 
+import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites.Accion;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -9,9 +10,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CrearBorrador {
     private final JdbcClient jdbc;
+    private final AuditoriaTramites auditoria;
 
-    public CrearBorrador(JdbcClient jdbc) {
+    public CrearBorrador(JdbcClient jdbc, AuditoriaTramites auditoria) {
         this.jdbc = jdbc;
+        this.auditoria = auditoria;
     }
 
     @Transactional
@@ -31,13 +34,7 @@ public class CrearBorrador {
             .query(UUID.class)
             .optional();
 
-        id.ifPresent(pasantia -> jdbc.sql("""
-                INSERT INTO auditoria (id, usuario_id, accion, entidad, entidad_id, rol_efectivo)
-                VALUES (gen_random_uuid(), :usuario, 'CREAR_BORRADOR', 'PASANTIA', :pasantia, 'ESTUDIANTE')
-                """)
-            .param("usuario", usuario)
-            .param("pasantia", pasantia)
-            .update());
+        id.ifPresent(pasantia -> auditoria.registrarAccionDeEstudiante(usuario, Accion.CREAR_BORRADOR, pasantia));
 
         return id;
     }
