@@ -19,6 +19,7 @@ async function request<T>(
   init: RequestInit = {},
   authorize = true,
   redirectOnUnauthorized = authorize,
+  leer: (response: Response) => Promise<T> = (response) => response.json() as Promise<T>,
 ): Promise<T> {
   const headers = new Headers(init.headers)
   const token = authorize ? getToken() : null
@@ -49,7 +50,7 @@ async function request<T>(
   }
 
   if (response.status === 204) return undefined as T
-  return (await response.json()) as T
+  return leer(response)
 }
 
 interface Csrf {
@@ -81,4 +82,6 @@ export const api = {
   put: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: 'PUT', body: JSON.stringify(body ?? {}) }),
   delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
+  /** Descarga un archivo protegido; el JWT va en la cabecera, por eso no sirve un enlace directo. */
+  blob: (path: string) => request<Blob>(path, {}, true, true, (response) => response.blob()),
 }

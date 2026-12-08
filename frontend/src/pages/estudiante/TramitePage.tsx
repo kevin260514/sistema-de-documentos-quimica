@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
+import { DocumentosSolicitud } from './DocumentosSolicitud'
 import { FormularioBorrador } from './FormularioBorrador'
 import { claveTramite, nombreEstado, obtenerTramite, type DetalleTramite } from './tramite'
 
@@ -53,6 +54,7 @@ export function TramitePage() {
                 alEditar={() => setGuardado(false)} alRecargar={() => void tramite.refetch()} />
             )
             : <Resumen tramite={tramite.data} />}
+          <DocumentosSolicitud tramite={tramite.data.id} editable={tramite.data.editable} />
         </>
       )}
     </section>
