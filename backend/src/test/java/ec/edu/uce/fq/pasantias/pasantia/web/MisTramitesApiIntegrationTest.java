@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import ec.edu.uce.fq.pasantias.pasantia.EscenarioDeTramites;
 import ec.edu.uce.fq.pasantias.persistence.JpaIntegrationTestSupport;
 import ec.edu.uce.fq.pasantias.web.SesionApiDePrueba;
 import java.util.UUID;
@@ -37,7 +38,6 @@ import org.springframework.web.context.WebApplicationContext;
 class MisTramitesApiIntegrationTest extends JpaIntegrationTestSupport {
 
     private static final String MIS_TRAMITES = "/api/pasantias/mias";
-    private static final String PASSWORD = "Mis-tramites-password-2026";
 
     @Autowired private WebApplicationContext context;
     @Autowired private FilterChainProxy filtrosDeSeguridad;
@@ -45,34 +45,19 @@ class MisTramitesApiIntegrationTest extends JpaIntegrationTestSupport {
     @Autowired private PasswordEncoder passwordEncoder;
 
     private MockMvc mvc;
-    private final UUID carrera = UUID.randomUUID();
-    private final UUID periodo = UUID.randomUUID();
-    private final UUID cuenta = UUID.randomUUID();
+    private EscenarioDeTramites escenario;
+    private UUID cuenta;
 
     @BeforeEach
     void prepararEstudianteConPeriodoActivo() {
         mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(filtrosDeSeguridad).build();
-        jdbc.update("insert into carrera (id, nombre) values (?, ?)", carrera, "Química " + carrera);
-        jdbc.update("""
-            insert into periodo_academico (id, nombre, fecha_inicio, fecha_fin, activo)
-            values (?, ?, current_date - 1, current_date + 90, true)
-            """, periodo, "Periodo " + periodo);
-        crearCuenta("ESTUDIANTE", false);
-        jdbc.update("insert into estudiante (id, usuario_id, carrera_id, nivel) values (?, ?, ?, 6)",
-            UUID.randomUUID(), cuenta, carrera);
+        escenario = new EscenarioDeTramites(jdbc, passwordEncoder);
+        cuenta = escenario.nuevoEstudiante();
     }
 
     @AfterEach
     void limpiar() {
-        // auditoria es de solo inserción: TRUNCATE es la única forma de limpiar la base desechable de pruebas.
-        jdbc.execute("TRUNCATE TABLE auditoria");
-        jdbc.update("delete from pasantia where periodo_id = ?", periodo);
-        jdbc.update("delete from estudiante where usuario_id = ?", cuenta);
-        jdbc.update("delete from refresh_token where usuario_id = ?", cuenta);
-        jdbc.update("delete from usuario_rol where usuario_id = ?", cuenta);
-        jdbc.update("delete from usuario where id = ?", cuenta);
-        jdbc.update("delete from periodo_academico where id = ?", periodo);
-        jdbc.update("delete from carrera where id = ?", carrera);
+        escenario.limpiar();
     }
 
     @Test
@@ -124,23 +109,7 @@ class MisTramitesApiIntegrationTest extends JpaIntegrationTestSupport {
             .andExpect(jsonPath("$.detail").isNotEmpty());
     }
 
-    private void crearCuenta(String rol, boolean debeCambiarPassword) {
-        jdbc.update("""
-            insert into usuario (id, cedula, nombres, apellidos, correo, password_hash, debe_cambiar_password)
-            values (?, ?, 'Estudiante', 'API', ?, ?, ?)
-            """, cuenta, cedulaUnica(), correo(), passwordEncoder.encode(PASSWORD), debeCambiarPassword);
-        jdbc.update("insert into usuario_rol (usuario_id, rol) values (?, ?)", cuenta, rol);
-    }
-
     private String iniciarSesion() throws Exception {
-        return SesionApiDePrueba.iniciar(mvc, correo(), PASSWORD);
-    }
-
-    private String correo() {
-        return "tramites-" + cuenta + "@example.com";
-    }
-
-    private static String cedulaUnica() {
-        return String.format("%010d", Math.floorMod(UUID.randomUUID().getMostSignificantBits(), 10_000_000_000L));
+        return SesionApiDePrueba.iniciar(mvc, escenario.correo(cuenta), EscenarioDeTramites.PASSWORD);
     }
 }
