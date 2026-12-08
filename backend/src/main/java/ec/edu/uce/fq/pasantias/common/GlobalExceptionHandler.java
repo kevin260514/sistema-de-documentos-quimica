@@ -1,5 +1,7 @@
 package ec.edu.uce.fq.pasantias.common;
 
+import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException;
+import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
 import ec.edu.uce.fq.pasantias.pasantia.TransicionInvalidaException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -18,6 +20,22 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail transicionInvalida(TransicionInvalidaException ex) {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problema.setTitle("Transición de estado no permitida");
+        return problema;
+    }
+
+    @ExceptionHandler(TramiteNoEncontradoException.class)
+    ProblemDetail tramiteNoEncontrado(TramiteNoEncontradoException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problema.setTitle("Trámite no encontrado");
+        return problema;
+    }
+
+    /** Incluye "codigo" para que el cliente distinga una versión desactualizada de un trámite ya enviado. */
+    @ExceptionHandler(EdicionRechazadaException.class)
+    ProblemDetail edicionRechazada(EdicionRechazadaException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problema.setTitle("Edición no permitida");
+        problema.setProperty("codigo", ex.getMotivo().name());
         return problema;
     }
 }

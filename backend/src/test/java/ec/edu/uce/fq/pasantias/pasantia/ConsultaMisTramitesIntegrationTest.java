@@ -11,6 +11,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ConsultaMisTramitesIntegrationTest extends JpaIntegrationTestSupport {
     @Autowired private ConsultaMisTramites consulta;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private CrearBorrador crearBorrador;
+
+    @Test
+    void creaUnSoloBorradorEnElPeriodoActivoYRegistraAuditoria() {
+        UUID carrera = UUID.randomUUID();
+        UUID periodo = UUID.randomUUID();
+        UUID estudiante = UUID.randomUUID();
+
+        jdbc.update("insert into carrera (id, nombre) values (?, ?)", carrera, "Química de borrador");
+        jdbc.update("""
+            insert into periodo_academico (id, nombre, fecha_inicio, fecha_fin, activo)
+            values (?, 'Periodo de borrador', date '2026-01-01', date '2026-06-30', true)
+            """, periodo);
+        crearEstudiante(estudiante, carrera, "0000000003");
+
+        UUID borrador = crearBorrador.ejecutar(estudiante).orElseThrow();
+        assertThat(crearBorrador.ejecutar(estudiante)).isEmpty();
+        assertThat(crearBorrador.ejecutar(UUID.randomUUID())).isEmpty();
+        assertThat(consulta.listar(estudiante, 0, 20).tramites()).singleElement()
+            .satisfies(tramite -> {
+                assertThat(tramite.id()).isEqualTo(borrador);
+                assertThat(tramite.estado()).isEqualTo("BORRADOR");
+            });
+        assertThat(jdbc.queryForObject("""
+            select count(*) from auditoria where entidad_id = ? and accion = 'CREAR_BORRADOR'
+            """, Integer.class, borrador)).isEqualTo(1);
+    }
 
     @Test
     void listaSoloTramitesPropiosConLaObservacionDeLaEtapaActual() {
