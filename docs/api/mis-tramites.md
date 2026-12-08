@@ -9,3 +9,7 @@ Para probar el flujo en un entorno local de desarrollo, activa la API de autenti
 ## Creación de borrador
 
 `POST /api/pasantias/mias` crea un borrador para la ficha del estudiante autenticado en el período activo. Devuelve 201 con `id`. Devuelve 409 si no existe ficha o período activo, o si ya existe un trámite activo. La restricción de PostgreSQL impide dos trámites activos aun con solicitudes concurrentes. El borrador y su evento de auditoría se guardan en la misma transacción. Este paso crea únicamente el borrador según RN6, RN7 y RN9. El envío requiere los datos, documentos y guardas de elegibilidad del flujo completo.
+
+## Detalle y edición del borrador
+
+`GET /api/pasantias/mias/{id}` devuelve el detalle del trámite propio y `PUT /api/pasantias/mias/{id}` guarda los datos del borrador con la `version` vigente. Responde `404` para trámites ajenos o inexistentes y `409` con `codigo` `VERSION_DESACTUALIZADA` o `TRAMITE_NO_EDITABLE`. El contrato completo está en [SPEC-009](../specifications/SPEC-009-editar-borrador.md).

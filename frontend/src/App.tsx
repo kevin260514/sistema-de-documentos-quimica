@@ -8,6 +8,7 @@ import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { NoAutorizadoPage } from './pages/NoAutorizadoPage'
 import { AdminPage } from './pages/admin/AdminPage'
 import { MisTramitesPage } from './pages/estudiante/MisTramitesPage'
+import { TramitePage } from './pages/estudiante/TramitePage'
 import { BandejaPage } from './pages/secretario/BandejaPage'
 import { AvalesPendientesPage } from './pages/subdecano/AvalesPendientesPage'
 
@@ -41,6 +42,7 @@ export default function App() {
           <Route element={<MainLayout />}>
             <Route element={<ProtectedRoute roles={['ESTUDIANTE']} />}>
               <Route path="/estudiante" element={<MisTramitesPage />} />
+              <Route path="/estudiante/tramites/:id" element={<TramitePage />} />
             </Route>
             <Route element={<ProtectedRoute roles={['SECRETARIO']} />}>
               <Route path="/secretario" element={<BandejaPage />} />

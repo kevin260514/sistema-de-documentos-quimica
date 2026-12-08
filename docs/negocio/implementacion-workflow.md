@@ -2,7 +2,7 @@
 
 La matriz estructural está implementada y sus transiciones quedan pendientes de conectar con los casos de uso.
 
-La pantalla Mis trámites ya consulta los expedientes propios del estudiante, incluido su estado y la observación vigente. El acceso requiere sesión y rol de estudiante. También permite crear un borrador para el período activo. Consulta el [contrato de la API](../api/mis-tramites.md) y la [guía de entrega](entrega-avance-pasantias.md).
+La pantalla Mis trámites ya consulta los expedientes propios del estudiante, incluido su estado y la observación vigente. El acceso requiere sesión y rol de estudiante. También permite crear un borrador para el período activo. El estudiante completa el borrador (entidad receptora, tutores, fechas y horas) y lo guarda por partes, sin cambiar su estado ([SPEC-009](../specifications/SPEC-009-editar-borrador.md)). Consulta el [contrato de la API](../api/mis-tramites.md) y la [guía de entrega](entrega-avance-pasantias.md).
 
 - T01–T14, T16, T17 y T19: matriz estructural de estados y roles.
 - T15/T18 y A05: denegadas hasta implementar casos de uso excepcionales.

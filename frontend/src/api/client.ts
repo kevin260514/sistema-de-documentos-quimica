@@ -4,10 +4,13 @@ const API_BASE = '/api'
 
 export class ApiError extends Error {
   status: number
+  /** Código de negocio del ProblemDetail, si el backend lo envía (p. ej. VERSION_DESACTUALIZADA). */
+  codigo?: string
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, codigo?: string) {
     super(message)
     this.status = status
+    this.codigo = codigo
   }
 }
 
@@ -34,13 +37,15 @@ async function request<T>(
 
   if (!response.ok) {
     let message = `Error ${response.status}`
+    let codigo: string | undefined
     try {
-      const body = (await response.json()) as { detail?: string; message?: string }
+      const body = (await response.json()) as { detail?: string; message?: string; codigo?: string }
       message = body.detail ?? body.message ?? message
+      codigo = body.codigo
     } catch {
       // la respuesta no tenia cuerpo JSON
     }
-    throw new ApiError(response.status, message)
+    throw new ApiError(response.status, message, codigo)
   }
 
   if (response.status === 204) return undefined as T

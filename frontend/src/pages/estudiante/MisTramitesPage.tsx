@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
+import { nombreEstado } from './tramite'
 
 interface Tramite {
   id: string
@@ -28,11 +30,12 @@ export function MisTramitesPage() {
 function Listado({ usuarioId }: { usuarioId: string }) {
   const [pagina, setPagina] = useState(0)
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const crear = useMutation({
     mutationFn: () => api.post<{ id: string }>('/pasantias/mias'),
-    onSuccess: async () => {
-      setPagina(0)
+    onSuccess: async ({ id }) => {
       await queryClient.invalidateQueries({ queryKey: ['mis-tramites', usuarioId] })
+      navigate(`/estudiante/tramites/${id}`)
     },
   })
   const listado = useQuery({
@@ -50,7 +53,6 @@ function Listado({ usuarioId }: { usuarioId: string }) {
           {crear.isPending ? 'Creando…' : 'Crear borrador'}
         </button>
       </div>
-      {crear.isSuccess && <p role="status">Borrador creado.</p>}
       {crear.isError && (
         <p role="alert" className="text-sm text-red-700">
           {crear.error instanceof ApiError && crear.error.status === 409
@@ -75,8 +77,11 @@ function Listado({ usuarioId }: { usuarioId: string }) {
                   <li key={tramite.id} className="space-y-1 rounded-lg border border-slate-200 bg-white p-4">
                     <h3 className="font-medium">{tramite.entidad ?? 'Pasantía sin entidad asignada'}</h3>
                     <p className="text-sm text-slate-600">{tramite.periodo} · {fecha.format(new Date(tramite.actualizadoEn))}</p>
-                    <p className="text-sm font-semibold">{tramite.estado.replaceAll('_', ' ').toLocaleLowerCase('es-EC')}</p>
+                    <p className="text-sm font-semibold">{nombreEstado(tramite.estado)}</p>
                     {tramite.observacion && <p className="whitespace-pre-wrap break-words text-sm text-slate-700">{tramite.observacion}</p>}
+                    <Link to={`/estudiante/tramites/${tramite.id}`} className="inline-block text-sm text-slate-700 underline">
+                      {tramite.estado === 'BORRADOR' ? 'Completar borrador' : 'Ver detalle'}
+                    </Link>
                   </li>
                 ))}
               </ul>
