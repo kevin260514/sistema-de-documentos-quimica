@@ -1,0 +1,88 @@
+package ec.edu.uce.fq.pasantias.documento;
+
+import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+
+/** Consultas de documentos filtradas siempre por el dueño del trámite (RN3). */
+@Service
+public class ConsultaDocumentos {
+
+    private final JdbcClient jdbc;
+
+    public ConsultaDocumentos(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** Requisitos activos de la solicitud con la versión vigente de cada documento. */
+    public List<Requisito> requisitosDeSolicitud(UUID usuario, UUID tramite) {
+        verificarDueno(usuario, tramite);
+        return jdbc.sql("""
+                SELECT t.codigo, t.nombre, t.obligatorio,
+                       d.id, d.nombre_original, d.tamano_bytes, d.version, d.subido_en
+                FROM tipo_documento t
+                LEFT JOIN LATERAL (
+                    SELECT v.id, v.nombre_original, v.tamano_bytes, v.version, v.subido_en
+                    FROM documento v
+                    WHERE v.pasantia_id = :tramite AND v.tipo = t.codigo
+                    ORDER BY v.version DESC
+                    LIMIT 1
+                ) d ON TRUE
+                WHERE t.etapa = 'SOLICITUD' AND t.activo
+                ORDER BY t.orden, t.codigo
+                """)
+            .param("tramite", tramite)
+            .query((rs, fila) -> new Requisito(rs.getString("codigo"), rs.getString("nombre"),
+                rs.getBoolean("obligatorio"), leerDocumento(rs)))
+            .list();
+    }
+
+    /** Ubicación y nombre de cualquier versión de un documento del trámite propio. */
+    public ArchivoDeDocumento archivo(UUID usuario, UUID tramite, UUID documento) {
+        return jdbc.sql("""
+                SELECT d.nombre_original, d.ruta
+                FROM documento d
+                JOIN pasantia p ON p.id = d.pasantia_id
+                JOIN estudiante s ON s.id = p.estudiante_id
+                WHERE d.id = :documento AND d.pasantia_id = :tramite AND s.usuario_id = :usuario
+                """)
+            .param("documento", documento)
+            .param("tramite", tramite)
+            .param("usuario", usuario)
+            .query((rs, fila) -> new ArchivoDeDocumento(rs.getString("nombre_original"), rs.getString("ruta")))
+            .optional()
+            .orElseThrow(DocumentoNoEncontradoException::new);
+    }
+
+    private void verificarDueno(UUID usuario, UUID tramite) {
+        boolean propio = jdbc.sql("""
+                SELECT EXISTS (
+                    SELECT 1 FROM pasantia p JOIN estudiante s ON s.id = p.estudiante_id
+                    WHERE p.id = :tramite AND s.usuario_id = :usuario
+                )
+                """)
+            .param("tramite", tramite)
+            .param("usuario", usuario)
+            .query(Boolean.class)
+            .single();
+        if (!propio) {
+            throw new TramiteNoEncontradoException();
+        }
+    }
+
+    private static DocumentoSubido leerDocumento(ResultSet rs) throws SQLException {
+        UUID id = rs.getObject("id", UUID.class);
+        if (id == null) {
+            return null;
+        }
+        return new DocumentoSubido(id, rs.getString("nombre_original"), rs.getLong("tamano_bytes"),
+            rs.getInt("version"), rs.getObject("subido_en", OffsetDateTime.class));
+    }
+
+    public record ArchivoDeDocumento(String nombreOriginal, String ruta) {}
+}

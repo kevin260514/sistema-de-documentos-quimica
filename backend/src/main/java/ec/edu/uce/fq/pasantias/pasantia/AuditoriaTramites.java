@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class AuditoriaTramites {
 
-    public enum Accion { CREAR_BORRADOR, EDITAR_BORRADOR }
+    public enum Accion { CREAR_BORRADOR, EDITAR_BORRADOR, SUBIR_DOCUMENTO }
 
     private final JdbcClient jdbc;
 

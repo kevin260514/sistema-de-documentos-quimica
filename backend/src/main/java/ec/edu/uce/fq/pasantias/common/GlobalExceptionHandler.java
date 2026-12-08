@@ -1,5 +1,8 @@
 package ec.edu.uce.fq.pasantias.common;
 
+import ec.edu.uce.fq.pasantias.documento.ArchivoDemasiadoGrandeException;
+import ec.edu.uce.fq.pasantias.documento.ArchivoInvalidoException;
+import ec.edu.uce.fq.pasantias.documento.DocumentoNoEncontradoException;
 import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException;
 import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
 import ec.edu.uce.fq.pasantias.pasantia.TransicionInvalidaException;
@@ -36,6 +39,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problema.setTitle("Edición no permitida");
         problema.setProperty("codigo", ex.getMotivo().name());
+        return problema;
+    }
+
+    @ExceptionHandler(DocumentoNoEncontradoException.class)
+    ProblemDetail documentoNoEncontrado(DocumentoNoEncontradoException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problema.setTitle("Documento no encontrado");
+        return problema;
+    }
+
+    @ExceptionHandler(ArchivoInvalidoException.class)
+    ProblemDetail archivoInvalido(ArchivoInvalidoException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problema.setTitle("Archivo no válido");
+        return problema;
+    }
+
+    @ExceptionHandler(ArchivoDemasiadoGrandeException.class)
+    ProblemDetail archivoDemasiadoGrande(ArchivoDemasiadoGrandeException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE, ex.getMessage());
+        problema.setTitle("Archivo demasiado grande");
         return problema;
     }
 }
