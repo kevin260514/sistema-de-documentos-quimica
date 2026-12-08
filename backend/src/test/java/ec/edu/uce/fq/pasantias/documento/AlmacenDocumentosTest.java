@@ -37,7 +37,7 @@ class AlmacenDocumentosTest {
         assertThat(guardado.hashSha256())
             .isEqualTo(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(PDF)));
         assertThat(Files.readAllBytes(almacen().ubicar(guardado.ruta()))).isEqualTo(PDF);
-        assertThat(archivosEn(raiz.resolve(tramite.toString()))).hasSize(1);
+        assertThat(archivosEn(raiz.resolve(tramite.toString()))).isEqualTo(1);
     }
 
     @Test
@@ -49,7 +49,7 @@ class AlmacenDocumentosTest {
             .isInstanceOf(ArchivoInvalidoException.class);
         assertThatThrownBy(() -> almacen().guardarPdf(tramite, new ByteArrayInputStream(new byte[0])))
             .isInstanceOf(ArchivoInvalidoException.class);
-        assertThat(archivosEn(raiz.resolve(tramite.toString()))).isEmpty();
+        assertThat(archivosEn(raiz.resolve(tramite.toString()))).isZero();
     }
 
     @Test
