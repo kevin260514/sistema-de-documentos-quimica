@@ -1,4 +1,5 @@
 import { api } from '../../api/client'
+import { descargarArchivo } from '../../api/descargas'
 
 /** Debe coincidir con MAX_ARCHIVO_MB del backend, que es quien lo hace cumplir. */
 export const MAXIMO_MB = 10
@@ -32,14 +33,8 @@ export function subirDocumento(tramite: string, tipo: string, archivo: File) {
   return api.post<DocumentoSubido>(`${base(tramite)}/${encodeURIComponent(tipo)}`, cuerpo)
 }
 
-export async function descargarDocumento(tramite: string, documento: DocumentoSubido) {
-  const archivo = await api.blob(`${base(tramite)}/${encodeURIComponent(documento.id)}/archivo`)
-  const url = URL.createObjectURL(archivo)
-  const enlace = document.createElement('a')
-  enlace.href = url
-  enlace.download = documento.nombreOriginal
-  enlace.click()
-  URL.revokeObjectURL(url)
+export function descargarDocumento(tramite: string, documento: DocumentoSubido) {
+  return descargarArchivo(`${base(tramite)}/${encodeURIComponent(documento.id)}/archivo`, documento.nombreOriginal)
 }
 
 /** Devuelve el motivo por el que el archivo no se puede subir, o null si es válido. */

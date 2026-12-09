@@ -1,5 +1,6 @@
 package ec.edu.uce.fq.pasantias.pasantia;
 
+import ec.edu.uce.fq.pasantias.domain.workflow.RolOperativo;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites.Accion;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,7 +35,7 @@ public class CrearBorrador {
             .query(UUID.class)
             .optional();
 
-        id.ifPresent(pasantia -> auditoria.registrarAccionDeEstudiante(usuario, Accion.CREAR_BORRADOR, pasantia));
+        id.ifPresent(pasantia -> auditoria.registrar(usuario, RolOperativo.ESTUDIANTE, Accion.CREAR_BORRADOR, pasantia));
 
         return id;
     }

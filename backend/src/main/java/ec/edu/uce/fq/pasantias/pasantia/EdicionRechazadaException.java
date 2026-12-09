@@ -4,7 +4,8 @@ public class EdicionRechazadaException extends RuntimeException {
 
     public enum Motivo {
         TRAMITE_NO_EDITABLE("El trámite ya no está en borrador y no admite cambios."),
-        VERSION_DESACTUALIZADA("El borrador cambió desde otra sesión. Recarga para ver los datos actuales.");
+        VERSION_DESACTUALIZADA("El trámite cambió desde otra sesión. Recarga para ver los datos actuales."),
+        SOLICITUD_YA_REVISADA("La solicitud ya fue revisada.");
 
         private final String mensaje;
 

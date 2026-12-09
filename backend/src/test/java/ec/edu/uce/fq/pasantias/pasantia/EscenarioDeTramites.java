@@ -34,14 +34,20 @@ public final class EscenarioDeTramites {
 
     /** Cuenta activa con rol ESTUDIANTE, contraseña actualizada y ficha de estudiante. */
     public UUID nuevoEstudiante() {
+        UUID cuenta = nuevaCuenta("ESTUDIANTE");
+        jdbc.update("insert into estudiante (id, usuario_id, carrera_id, nivel) values (?, ?, ?, 6)",
+            UUID.randomUUID(), cuenta, carrera);
+        return cuenta;
+    }
+
+    /** Cuenta activa con el rol indicado y la contraseña {@link #PASSWORD} ya actualizada. */
+    public UUID nuevaCuenta(String rol) {
         UUID cuenta = UUID.randomUUID();
         jdbc.update("""
             insert into usuario (id, cedula, nombres, apellidos, correo, password_hash, debe_cambiar_password)
-            values (?, ?, 'Estudiante', 'Prueba', ?, ?, false)
+            values (?, ?, 'Usuario', 'Prueba', ?, ?, false)
             """, cuenta, digitos(10), correo(cuenta), passwordEncoder.encode(PASSWORD));
-        jdbc.update("insert into usuario_rol (usuario_id, rol) values (?, 'ESTUDIANTE')", cuenta);
-        jdbc.update("insert into estudiante (id, usuario_id, carrera_id, nivel) values (?, ?, ?, 6)",
-            UUID.randomUUID(), cuenta, carrera);
+        jdbc.update("insert into usuario_rol (usuario_id, rol) values (?, ?)", cuenta, rol);
         cuentas.add(cuenta);
         return cuenta;
     }
@@ -99,8 +105,8 @@ public final class EscenarioDeTramites {
     }
 
     public void limpiar() {
-        // auditoria y documento son de solo inserción: TRUNCATE es la única forma de limpiar la base desechable.
-        jdbc.execute("TRUNCATE TABLE auditoria, documento");
+        // Tablas de solo inserción: TRUNCATE es la única forma de limpiar la base desechable de pruebas.
+        jdbc.execute("TRUNCATE TABLE auditoria, documento, revision");
         jdbc.update("delete from pasantia where periodo_id = ?", periodo);
         for (String ruc : rucs) {
             jdbc.update("delete from entidad_receptora where ruc = ?", ruc);

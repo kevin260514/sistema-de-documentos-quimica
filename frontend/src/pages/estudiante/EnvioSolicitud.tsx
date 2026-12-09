@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { ApiError } from '../../api/client'
+import { boton } from '../../components/estilos'
 import { enviarSolicitud, type DetalleTramite } from './tramite'
 
-const boton = 'rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50'
 
 interface Props {
   tramite: DetalleTramite

@@ -1,22 +1,16 @@
 package ec.edu.uce.fq.pasantias.documento.web;
 
-import ec.edu.uce.fq.pasantias.documento.AlmacenDocumentos;
 import ec.edu.uce.fq.pasantias.documento.CargaDocumentos;
 import ec.edu.uce.fq.pasantias.documento.ConsultaDocumentos;
 import ec.edu.uce.fq.pasantias.documento.DocumentoSubido;
 import ec.edu.uce.fq.pasantias.documento.Requisito;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -35,12 +29,12 @@ public class DocumentosTramiteController {
 
     private final ConsultaDocumentos consulta;
     private final CargaDocumentos carga;
-    private final AlmacenDocumentos almacen;
+    private final RespuestaPdf respuestaPdf;
 
-    public DocumentosTramiteController(ConsultaDocumentos consulta, CargaDocumentos carga, AlmacenDocumentos almacen) {
+    public DocumentosTramiteController(ConsultaDocumentos consulta, CargaDocumentos carga, RespuestaPdf respuestaPdf) {
         this.consulta = consulta;
         this.carga = carga;
-        this.almacen = almacen;
+        this.respuestaPdf = respuestaPdf;
     }
 
     @GetMapping(BASE)
@@ -70,14 +64,7 @@ public class DocumentosTramiteController {
         @PathVariable("tramite") UUID tramite,
         @PathVariable("documento") UUID documento
     ) {
-        var archivo = consulta.archivo(usuario(jwt), tramite, documento);
-        return ResponseEntity.ok()
-            .contentType(MediaType.APPLICATION_PDF)
-            .cacheControl(CacheControl.noStore())
-            .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                .filename(archivo.nombreOriginal(), StandardCharsets.UTF_8).build().toString())
-            .header("X-Content-Type-Options", "nosniff")
-            .body(new FileSystemResource(almacen.ubicar(archivo.ruta())));
+        return respuestaPdf.de(consulta.archivo(usuario(jwt), tramite, documento));
     }
 
     private static UUID usuario(Jwt jwt) {

@@ -5,6 +5,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -19,9 +20,17 @@ public class ConsultaDocumentos {
         this.jdbc = jdbc;
     }
 
-    /** Requisitos activos de la solicitud con la versión vigente de cada documento. */
+    /** Requisitos de la solicitud del trámite propio del estudiante. */
     public List<Requisito> requisitosDeSolicitud(UUID usuario, UUID tramite) {
         verificarDueno(usuario, tramite);
+        return requisitosDeSolicitud(tramite);
+    }
+
+    /**
+     * Requisitos activos de la solicitud con la versión vigente de cada documento.
+     * Quien llama ya comprobó el acceso al trámite.
+     */
+    public List<Requisito> requisitosDeSolicitud(UUID tramite) {
         return jdbc.sql("""
                 SELECT t.codigo, t.nombre, t.obligatorio,
                        d.id, d.nombre_original, d.tamano_bytes, d.version, d.subido_en
@@ -42,18 +51,27 @@ public class ConsultaDocumentos {
             .list();
     }
 
-    /** Ubicación y nombre de cualquier versión de un documento del trámite propio. */
+    /** Cualquier versión de un documento del trámite propio del estudiante. */
     public ArchivoDeDocumento archivo(UUID usuario, UUID tramite, UUID documento) {
+        return archivo("s.usuario_id = :usuario", tramite, documento, Map.of("usuario", usuario));
+    }
+
+    /** Cualquier versión de un documento de un trámite enviado; los borradores no se encuentran. */
+    public ArchivoDeDocumento archivoDeTramiteEnviado(UUID tramite, UUID documento) {
+        return archivo("p.estado <> 'BORRADOR'", tramite, documento, Map.of());
+    }
+
+    private ArchivoDeDocumento archivo(String condicion, UUID tramite, UUID documento, Map<String, ?> parametros) {
         return jdbc.sql("""
                 SELECT d.nombre_original, d.ruta
                 FROM documento d
                 JOIN pasantia p ON p.id = d.pasantia_id
                 JOIN estudiante s ON s.id = p.estudiante_id
-                WHERE d.id = :documento AND d.pasantia_id = :tramite AND s.usuario_id = :usuario
-                """)
+                WHERE d.id = :documento AND d.pasantia_id = :tramite AND\s
+                """ + condicion)
             .param("documento", documento)
             .param("tramite", tramite)
-            .param("usuario", usuario)
+            .params(parametros)
             .query((rs, fila) -> new ArchivoDeDocumento(rs.getString("nombre_original"), rs.getString("ruta")))
             .optional()
             .orElseThrow(DocumentoNoEncontradoException::new);
