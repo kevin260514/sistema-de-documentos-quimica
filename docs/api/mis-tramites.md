@@ -13,3 +13,7 @@ Para probar el flujo en un entorno local de desarrollo, activa la API de autenti
 ## Detalle y edición del borrador
 
 `GET /api/pasantias/mias/{id}` devuelve el detalle del trámite propio y `PUT /api/pasantias/mias/{id}` guarda los datos del borrador con la `version` vigente. Responde `404` para trámites ajenos o inexistentes y `409` con `codigo` `VERSION_DESACTUALIZADA` o `TRAMITE_NO_EDITABLE`. El contrato completo está en [SPEC-009](../specifications/SPEC-009-editar-borrador.md).
+
+## Documentos de la solicitud
+
+`GET /api/pasantias/mias/{id}/documentos` lista los requisitos configurados con la versión vigente de cada documento. `POST /api/pasantias/mias/{id}/documentos/{tipo}` sube un PDF (`multipart/form-data`, campo `archivo`) y `GET /api/pasantias/mias/{id}/documentos/{documentoId}/archivo` lo descarga. El contrato completo está en [SPEC-010](../specifications/SPEC-010-documentos-solicitud.md).

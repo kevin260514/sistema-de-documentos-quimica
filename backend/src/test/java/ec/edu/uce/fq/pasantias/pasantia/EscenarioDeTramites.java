@@ -80,8 +80,8 @@ public final class EscenarioDeTramites {
     }
 
     public void limpiar() {
-        // auditoria es de solo inserción: TRUNCATE es la única forma de limpiar la base desechable de pruebas.
-        jdbc.execute("TRUNCATE TABLE auditoria");
+        // auditoria y documento son de solo inserción: TRUNCATE es la única forma de limpiar la base desechable.
+        jdbc.execute("TRUNCATE TABLE auditoria, documento");
         jdbc.update("delete from pasantia where periodo_id = ?", periodo);
         for (String ruc : rucs) {
             jdbc.update("delete from entidad_receptora where ruc = ?", ruc);
