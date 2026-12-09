@@ -1,0 +1,23 @@
+# Consulta de trámites del estudiante
+
+`GET /api/pasantias/mias?page=0&size=20` lista los trámites del estudiante autenticado, del más reciente al más antiguo. El backend obtiene el identificador del token y filtra los registros por propietario.
+
+La respuesta contiene `tramites`, `pagina` y `haySiguiente`. Cada elemento contiene `id`, `periodo`, `entidad`, `estado`, `actualizadoEn` y `observacion`. La entidad puede ser nula en borradores. La observación es el último comentario registrado para la etapa que está siendo observada, de solicitud o de evidencias. Una página sin trámites devuelve una lista vacía.
+
+Para probar el flujo en un entorno local de desarrollo, activa la API de autenticación con `APP_SECURITY_AUTH_API_ENABLED=true` en el proceso del backend. La API requiere un JWT válido y rol ESTUDIANTE. Las cuentas con cambio de contraseña pendiente deben completarlo antes de consultar. `page` debe ser mayor o igual a cero y `size` admite 1 a 50. La respuesta usa `Cache-Control: no-store`.
+
+## Creación de borrador
+
+`POST /api/pasantias/mias` crea un borrador para la ficha del estudiante autenticado en el período activo. Devuelve 201 con `id`. Devuelve 409 si no existe ficha o período activo, o si ya existe un trámite activo. La restricción de PostgreSQL impide dos trámites activos aun con solicitudes concurrentes. El borrador y su evento de auditoría se guardan en la misma transacción. Este paso crea únicamente el borrador según RN6, RN7 y RN9. El envío requiere los datos, documentos y guardas de elegibilidad del flujo completo.
+
+## Detalle y edición del borrador
+
+`GET /api/pasantias/mias/{id}` devuelve el detalle del trámite propio y `PUT /api/pasantias/mias/{id}` guarda los datos del borrador con la `version` vigente. Responde `404` para trámites ajenos o inexistentes y `409` con `codigo` `VERSION_DESACTUALIZADA` o `TRAMITE_NO_EDITABLE`. El contrato completo está en [SPEC-009](../specifications/SPEC-009-editar-borrador.md).
+
+## Documentos de la solicitud
+
+`GET /api/pasantias/mias/{id}/documentos` lista los requisitos configurados con la versión vigente de cada documento. `POST /api/pasantias/mias/{id}/documentos/{tipo}` sube un PDF (`multipart/form-data`, campo `archivo`) y `GET /api/pasantias/mias/{id}/documentos/{documentoId}/archivo` lo descarga. El contrato completo está en [SPEC-010](../specifications/SPEC-010-documentos-solicitud.md).
+
+## Envío a Secretaría
+
+`POST /api/pasantias/mias/{id}/envio` con `{ "version": n }` envía el borrador completo (T01). Responde `422` con `faltantes` si falta algún dato o documento obligatorio, y `409` si el trámite ya no es borrador o la versión está desactualizada. El detalle del trámite incluye `faltantesParaEnviar` y `enviadaEn`. El contrato completo está en [SPEC-011](../specifications/SPEC-011-enviar-solicitud.md).

@@ -1,4 +1,3 @@
-
 package ec.edu.uce.fq.pasantias.architecture;
 
 import ec.edu.uce.fq.pasantias.auth.jwt.JwtService;
@@ -200,8 +199,8 @@ class JwtArchitectureTest {
             .resideInAPackage("..auth.jwt..")
 
             .because(
-                "Tokens must be issued after the "
-                    + "authentication transaction completes"
+                "JWT issuance must be coordinated by SessionService "
+                    + "without coupling credential authentication to JWT generation"
             )
 
             .check(classes);

@@ -4,18 +4,29 @@ import { rutaInicioDe } from './auth/rutas'
 import { useAuth } from './auth/useAuth'
 import { MainLayout } from './layouts/MainLayout'
 import { LoginPage } from './pages/LoginPage'
+import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { NoAutorizadoPage } from './pages/NoAutorizadoPage'
 import { AdminPage } from './pages/admin/AdminPage'
 import { MisTramitesPage } from './pages/estudiante/MisTramitesPage'
+import { TramitePage } from './pages/estudiante/TramitePage'
 import { BandejaPage } from './pages/secretario/BandejaPage'
+import { RevisionSolicitudPage } from './pages/secretario/RevisionSolicitudPage'
 import { AvalesPendientesPage } from './pages/subdecano/AvalesPendientesPage'
 
 function Inicio() {
   const { usuario } = useAuth()
-  return <Navigate to={usuario ? rutaInicioDe(usuario.roles) : '/login'} replace />
+  if (!usuario) return <Navigate to="/login" replace />
+  const destino = usuario.debeCambiarPassword ? '/cambiar-contrasena' : rutaInicioDe(usuario.roles)
+  return <Navigate to={destino} replace />
 }
 
 export default function App() {
+  const { restaurando } = useAuth()
+
+  if (restaurando) {
+    return <p role="status" className="p-6">Comprobando sesión…</p>
+  }
+
   return (
     <BrowserRouter>
       <Routes>
@@ -23,13 +34,20 @@ export default function App() {
         <Route path="/no-autorizado" element={<NoAutorizadoPage />} />
         <Route path="/" element={<Inicio />} />
 
+        <Route element={<ProtectedRoute passwordChange />}>
+          <Route element={<MainLayout />}>
+            <Route path="/cambiar-contrasena" element={<ChangePasswordPage />} />
+          </Route>
+        </Route>
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
             <Route element={<ProtectedRoute roles={['ESTUDIANTE']} />}>
               <Route path="/estudiante" element={<MisTramitesPage />} />
+              <Route path="/estudiante/tramites/:id" element={<TramitePage />} />
             </Route>
             <Route element={<ProtectedRoute roles={['SECRETARIO']} />}>
               <Route path="/secretario" element={<BandejaPage />} />
+              <Route path="/secretario/solicitudes/:id" element={<RevisionSolicitudPage />} />
             </Route>
             <Route element={<ProtectedRoute roles={['SUBDECANO']} />}>
               <Route path="/subdecano" element={<AvalesPendientesPage />} />

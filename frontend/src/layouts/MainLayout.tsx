@@ -1,13 +1,24 @@
+import { useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 
 export function MainLayout() {
   const { usuario, logout } = useAuth()
   const navigate = useNavigate()
+  const [saliendo, setSaliendo] = useState(false)
+  const [error, setError] = useState(false)
 
-  function salir() {
-    logout()
-    navigate('/login', { replace: true })
+  async function salir() {
+    setSaliendo(true)
+    setError(false)
+    try {
+      await logout()
+      navigate('/login', { replace: true })
+    } catch {
+      setError(true)
+    } finally {
+      setSaliendo(false)
+    }
   }
 
   return (
@@ -20,20 +31,22 @@ export function MainLayout() {
           {usuario && (
             <div className="flex items-center gap-3 text-sm">
               <span className="text-slate-600">
-                {usuario.nombres} {usuario.apellidos}
+                {usuario.roles.join(' · ')}
               </span>
               <button
                 type="button"
                 onClick={salir}
+                disabled={saliendo}
                 className="rounded-md border border-slate-300 px-3 py-1 hover:bg-slate-100"
               >
-                Salir
+                {saliendo ? 'Cerrando…' : 'Salir'}
               </button>
             </div>
           )}
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
+        {error && <p role="alert">No se pudo cerrar la sesión. Vuelve a intentarlo.</p>}
         <Outlet />
       </main>
     </div>

@@ -94,13 +94,19 @@ class SessionServiceTest {
         );
     }
 
+    // =====================================================
+    // SESSION LOGIN
+    // =====================================================
+
     @Test
     void debeIniciarSesionConAmbosTokens() {
 
         simularAutenticacionExitosa();
 
-        when(jwtService.generarAccessToken(authentication))
-            .thenReturn(accessToken);
+        when(jwtService.generarAccessToken(
+            authentication,
+            refreshToken
+        )).thenReturn(accessToken);
 
         SessionResult resultado =
             sessionService.iniciarSesion(credentials, IP);
@@ -129,7 +135,7 @@ class SessionServiceTest {
             .autenticarConSesion(credentials, IP);
 
         orden.verify(jwtService)
-            .generarAccessToken(authentication);
+            .generarAccessToken(authentication, refreshToken);
 
         verifyNoInteractions(refreshTokenOperations);
     }
@@ -156,13 +162,19 @@ class SessionServiceTest {
         );
     }
 
+    // =====================================================
+    // SESSION REFRESH
+    // =====================================================
+
     @Test
     void debeRenovarSesionConTokensActualizados() {
 
         simularRotacionExitosa();
 
-        when(jwtService.generarAccessToken(authentication))
-            .thenReturn(accessToken);
+        when(jwtService.generarAccessToken(
+            authentication,
+            refreshToken
+        )).thenReturn(accessToken);
 
         SessionResult resultado =
             sessionService.renovarSesion(TOKEN, IP);
@@ -182,8 +194,16 @@ class SessionServiceTest {
             )
         );
 
-        verify(refreshTokenOperations)
+        var orden = inOrder(
+            refreshTokenOperations,
+            jwtService
+        );
+
+        orden.verify(refreshTokenOperations)
             .rotarToken(TOKEN, IP);
+
+        orden.verify(jwtService)
+            .generarAccessToken(authentication, refreshToken);
 
         verifyNoInteractions(authenticationService);
     }
@@ -212,18 +232,29 @@ class SessionServiceTest {
             jwtService,
             authenticationService
         );
+
+        verify(refreshTokenOperations)
+            .rotarToken(TOKEN, IP);
+
+        verifyNoMoreInteractions(refreshTokenOperations);
     }
 
+    // =====================================================
+    // ATOMIC SESSION ISSUANCE
+    // =====================================================
+
     @Test
-    void debeRevocarSesionSiFallaJwtDuranteLogin() {
+    void debePropagarErrorJwtDuranteLogin() {
 
         simularAutenticacionExitosa();
 
         IllegalStateException error =
             new IllegalStateException("Error JWT");
 
-        when(jwtService.generarAccessToken(authentication))
-            .thenThrow(error);
+        when(jwtService.generarAccessToken(
+            authentication,
+            refreshToken
+        )).thenThrow(error);
 
         assertSame(
             error,
@@ -236,59 +267,77 @@ class SessionServiceTest {
             )
         );
 
-        verificarRevocacionCompensatoria();
+        verify(authenticationService)
+            .autenticarConSesion(credentials, IP);
+
+        verify(jwtService)
+            .generarAccessToken(authentication, refreshToken);
+
+        verifyNoInteractions(refreshTokenOperations);
     }
 
     @Test
-    void debeRevocarSesionSiFallaJwtDuranteRenovacion() {
+    void debePropagarErrorJwtDuranteRenovacion() {
 
         simularRotacionExitosa();
 
-        when(jwtService.generarAccessToken(authentication))
-            .thenThrow(new IllegalStateException("Error JWT"));
+        IllegalStateException error =
+            new IllegalStateException("Error JWT");
 
-        assertThrows(
-            IllegalStateException.class,
-            () -> sessionService.renovarSesion(TOKEN, IP)
+        when(jwtService.generarAccessToken(
+            authentication,
+            refreshToken
+        )).thenThrow(error);
+
+        assertSame(
+            error,
+            assertThrows(
+                IllegalStateException.class,
+                () -> sessionService.renovarSesion(
+                    TOKEN,
+                    IP
+                )
+            )
         );
 
-        verificarRevocacionCompensatoria();
+        verify(refreshTokenOperations)
+            .rotarToken(TOKEN, IP);
+
+        verify(jwtService)
+            .generarAccessToken(authentication, refreshToken);
+
+        verifyNoMoreInteractions(refreshTokenOperations);
+
+        verifyNoInteractions(authenticationService);
     }
 
     @Test
-    void debeConservarErrorOriginalSiFallaRevocacion() {
+    void noDebeRetornarSesionSiJwtEsNulo() {
 
         simularAutenticacionExitosa();
 
-        IllegalStateException errorOriginal =
-            new IllegalStateException("Error JWT");
+        when(jwtService.generarAccessToken(
+            authentication,
+            refreshToken
+        )).thenReturn(null);
 
-        IllegalStateException errorRevocacion =
-            new IllegalStateException("Error revocacion");
-
-        when(jwtService.generarAccessToken(authentication))
-            .thenThrow(errorOriginal);
-
-        when(refreshTokenOperations.revocarSesion(
-            refreshToken.usuarioId(),
-            refreshToken.familiaId()
-        )).thenThrow(errorRevocacion);
-
-        IllegalStateException resultado = assertThrows(
-            IllegalStateException.class,
+        assertThrows(
+            RuntimeException.class,
             () -> sessionService.iniciarSesion(
                 credentials,
                 IP
             )
         );
 
-        assertSame(errorOriginal, resultado);
+        verify(jwtService)
+            .generarAccessToken(authentication, refreshToken);
 
-        assertArrayEquals(
-            new Throwable[] {errorRevocacion},
-            resultado.getSuppressed()
-        );
+        verifyNoInteractions(refreshTokenOperations);
     }
+
+    // =====================================================
+    // SINGLE SESSION LOGOUT
+    // =====================================================
 
     @Test
     void debeCerrarSesionIndividual() {
@@ -314,11 +363,20 @@ class SessionServiceTest {
             )
         );
 
+        verify(refreshTokenOperations).revocarSesion(
+            refreshToken.usuarioId(),
+            refreshToken.familiaId()
+        );
+
         verifyNoInteractions(
             authenticationService,
             jwtService
         );
     }
+
+    // =====================================================
+    // GLOBAL SESSION LOGOUT
+    // =====================================================
 
     @Test
     void debeCerrarTodasLasSesiones() {
@@ -342,11 +400,20 @@ class SessionServiceTest {
             )
         );
 
+        verify(refreshTokenOperations)
+            .revocarTodasLasSesiones(
+                authentication.usuarioId()
+            );
+
         verifyNoInteractions(
             authenticationService,
             jwtService
         );
     }
+
+    // =====================================================
+    // TEST FIXTURES
+    // =====================================================
 
     private void simularAutenticacionExitosa() {
 
@@ -370,13 +437,5 @@ class SessionServiceTest {
                     refreshToken
                 )
             );
-    }
-
-    private void verificarRevocacionCompensatoria() {
-
-        verify(refreshTokenOperations).revocarSesion(
-            refreshToken.usuarioId(),
-            refreshToken.familiaId()
-        );
     }
 }

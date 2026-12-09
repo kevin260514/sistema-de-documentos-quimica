@@ -1,4 +1,3 @@
-
 package ec.edu.uce.fq.pasantias.config;
 
 import ec.edu.uce.fq.pasantias.auth.jwt.JwtAuthenticationEntryPoint;
@@ -7,6 +6,13 @@ import ec.edu.uce.fq.pasantias.auth.jwt.JwtPasswordChangeAuthorizationManager;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -20,12 +26,26 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 
 @Configuration
 @EnableMethodSecurity
+@Import(AuthHttpSecurity.class)
 public class SecurityConfig {
 
     private static final int BCRYPT_COST = 12;
+
+    /** Rol operativo: API de autenticación habilitada, rol exigido y contraseña temporal ya cambiada. */
+    private static AuthorizationManager<RequestAuthorizationContext> accesoOperativo(
+        String rol,
+        boolean authApiEnabled,
+        JwtPasswordChangeAuthorizationManager passwordChangeManager
+    ) {
+        return AuthorizationManagers.allOf(
+            (authentication, context) -> new AuthorizationDecision(authApiEnabled),
+            AuthorityAuthorizationManager.hasRole(rol),
+            passwordChangeManager);
+    }
 
     @Bean
     SecurityFilterChain securityFilterChain(
@@ -34,14 +54,29 @@ public class SecurityConfig {
         JwtAuthenticationConverter jwtAuthenticationConverter,
         JwtPasswordChangeAuthorizationManager passwordChangeManager,
         DefaultBearerTokenResolver bearerTokenResolver,
-        JwtAuthenticationEntryPoint authenticationEntryPoint
+        JwtAuthenticationEntryPoint authenticationEntryPoint,
+        AuthHttpSecurity authHttpSecurity,
+        @org.springframework.beans.factory.annotation.Value("${app.security.auth-api-enabled:false}") boolean authApiEnabled
     ) throws Exception {
 
         BearerTokenAccessDeniedHandler accessDeniedHandler =
             new BearerTokenAccessDeniedHandler();
 
+        AuthorizationManager<RequestAuthorizationContext> accesoAdmin = AuthorizationManagers.allOf(
+            (authentication, context) -> new AuthorizationDecision(authApiEnabled),
+            AuthorityAuthorizationManager.hasRole("ADMIN")
+        );
+        AuthorizationManager<RequestAuthorizationContext> accesoEstudiante =
+            accesoOperativo("ESTUDIANTE", authApiEnabled, passwordChangeManager);
+        AuthorizationManager<RequestAuthorizationContext> accesoSecretario =
+            accesoOperativo("SECRETARIO", authApiEnabled, passwordChangeManager);
+
         http
-            .csrf(AbstractHttpConfigurer::disable)
+            .cors(cors -> cors.configurationSource(authHttpSecurity.corsSource()))
+            .csrf(csrf -> csrf
+                .csrfTokenRepository(authHttpSecurity.csrfRepository())
+                .requireCsrfProtectionMatcher(AuthHttpSecurity::requiresProtection))
+            .addFilterBefore(authHttpSecurity.originFilter(), CsrfFilter.class)
             .httpBasic(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable)
@@ -75,6 +110,30 @@ public class SecurityConfig {
                     "/api/swagger-ui.html"
                 ).permitAll()
 
+                .requestMatchers(org.springframework.http.HttpMethod.GET,
+                    "/api/auth/csrf").access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(authApiEnabled))
+                .requestMatchers(org.springframework.http.HttpMethod.POST,
+                    "/api/auth/login", "/api/auth/refresh").access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(authApiEnabled))
+                .requestMatchers(org.springframework.http.HttpMethod.GET,
+                    "/api/auth/me").access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(authApiEnabled && authentication.get() instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken jwt && jwt.isAuthenticated()))
+                .requestMatchers(org.springframework.http.HttpMethod.POST,
+                    "/api/auth/logout", "/api/auth/logout-all",
+                    "/api/auth/change-password").access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(authApiEnabled && authentication.get() instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken jwt && jwt.isAuthenticated()))
+                .requestMatchers("/api/auth/**").denyAll()
+                .requestMatchers(HttpMethod.GET, "/api/admin/usuarios", "/api/admin/usuarios/{id}",
+                    "/api/admin/usuarios/{id}/auditoria", "/api/admin/auditoria/usuarios/rechazos")
+                .access(accesoAdmin)
+                .requestMatchers(HttpMethod.PUT, "/api/admin/usuarios/{id}/datos-personales",
+                    "/api/admin/usuarios/{id}/estado", "/api/admin/usuarios/{id}/roles",
+                    "/api/admin/usuarios/{id}/contrasena-temporal")
+                .access(accesoAdmin)
+                .requestMatchers(HttpMethod.POST, "/api/admin/usuarios")
+                .access(accesoAdmin)
+                .requestMatchers("/api/admin/**").denyAll()
+                .requestMatchers("/api/pasantias/mias", "/api/pasantias/mias/**")
+                .access(accesoEstudiante)
+                .requestMatchers("/api/secretaria/**")
+                .access(accesoSecretario)
                 .anyRequest()
                 .access(passwordChangeManager)
             )
