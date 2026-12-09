@@ -4,6 +4,7 @@ import ec.edu.uce.fq.pasantias.documento.ArchivoDemasiadoGrandeException;
 import ec.edu.uce.fq.pasantias.documento.ArchivoInvalidoException;
 import ec.edu.uce.fq.pasantias.documento.DocumentoNoEncontradoException;
 import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException;
+import ec.edu.uce.fq.pasantias.pasantia.SolicitudIncompletaException;
 import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
 import ec.edu.uce.fq.pasantias.pasantia.TransicionInvalidaException;
 import org.springframework.http.HttpStatus;
@@ -60,6 +61,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail archivoDemasiadoGrande(ArchivoDemasiadoGrandeException ex) {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE, ex.getMessage());
         problema.setTitle("Archivo demasiado grande");
+        return problema;
+    }
+
+    /** Incluye "faltantes" para que el estudiante sepa qué completar antes de enviar. */
+    @ExceptionHandler(SolicitudIncompletaException.class)
+    ProblemDetail solicitudIncompleta(SolicitudIncompletaException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(422), ex.getMessage());
+        problema.setTitle("Solicitud incompleta");
+        problema.setProperty("faltantes", ex.getFaltantes());
         return problema;
     }
 }

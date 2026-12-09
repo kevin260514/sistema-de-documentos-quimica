@@ -4,10 +4,7 @@ import ec.edu.uce.fq.pasantias.config.AppProperties;
 import ec.edu.uce.fq.pasantias.documento.AlmacenDocumentos.ArchivoGuardado;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites.Accion;
-import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException;
-import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException.Motivo;
-import ec.edu.uce.fq.pasantias.pasantia.EstadoPasantia;
-import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
+import ec.edu.uce.fq.pasantias.pasantia.BloqueoBorrador;
 import java.io.InputStream;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -28,14 +25,17 @@ public class CargaDocumentos {
     private final JdbcClient jdbc;
     private final AlmacenDocumentos almacen;
     private final AuditoriaTramites auditoria;
+    private final BloqueoBorrador bloqueo;
     private final TransactionTemplate transaccion;
     private final int maximoMb;
 
     public CargaDocumentos(JdbcClient jdbc, AlmacenDocumentos almacen, AuditoriaTramites auditoria,
-                           PlatformTransactionManager transacciones, AppProperties propiedades) {
+                           BloqueoBorrador bloqueo, PlatformTransactionManager transacciones,
+                           AppProperties propiedades) {
         this.jdbc = jdbc;
         this.almacen = almacen;
         this.auditoria = auditoria;
+        this.bloqueo = bloqueo;
         this.transaccion = new TransactionTemplate(transacciones);
         this.maximoMb = propiedades.storage().maxArchivoMb();
     }
@@ -48,12 +48,12 @@ public class CargaDocumentos {
         verificarTipoDeSolicitud(tipo);
         // Comprobación previa para no escribir archivos de solicitudes que serán rechazadas;
         // la transacción la repite con el trámite bloqueado.
-        verificarBorradorPropio(usuario, tramite, false);
+        bloqueo.comprobar(usuario, tramite);
 
         ArchivoGuardado archivo = almacen.guardarPdf(tramite, contenido);
         try {
             return transaccion.execute(estado -> {
-                verificarBorradorPropio(usuario, tramite, true);
+                bloqueo.bloquear(usuario, tramite, null);
                 DocumentoSubido documento = insertar(usuario, tramite, tipo, nombreSeguro(nombreOriginal), archivo);
                 auditoria.registrarAccionDeEstudiante(usuario, Accion.SUBIR_DOCUMENTO, tramite);
                 return documento;
@@ -75,23 +75,6 @@ public class CargaDocumentos {
             .single();
         if (!aceptado) {
             throw new DocumentoNoEncontradoException();
-        }
-    }
-
-    private void verificarBorradorPropio(UUID usuario, UUID tramite, boolean bloquear) {
-        String estado = jdbc.sql("""
-                SELECT p.estado
-                FROM pasantia p
-                JOIN estudiante s ON s.id = p.estudiante_id
-                WHERE p.id = :tramite AND s.usuario_id = :usuario
-                """ + (bloquear ? " FOR UPDATE OF p" : ""))
-            .param("tramite", tramite)
-            .param("usuario", usuario)
-            .query(String.class)
-            .optional()
-            .orElseThrow(TramiteNoEncontradoException::new);
-        if (EstadoPasantia.valueOf(estado) != EstadoPasantia.BORRADOR) {
-            throw new EdicionRechazadaException(Motivo.TRAMITE_NO_EDITABLE);
         }
     }
 

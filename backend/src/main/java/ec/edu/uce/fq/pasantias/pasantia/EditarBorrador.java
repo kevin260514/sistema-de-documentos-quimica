@@ -1,7 +1,6 @@
 package ec.edu.uce.fq.pasantias.pasantia;
 
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites.Accion;
-import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException.Motivo;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.UUID;
@@ -9,29 +8,27 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Guarda los datos del borrador de su dueño con bloqueo optimista por {@code version} (SPEC-009). */
+/** Guarda los datos del borrador de su dueño, rechazando versiones desactualizadas (SPEC-009). */
 @Service
 public class EditarBorrador {
 
     private final JdbcClient jdbc;
+    private final BloqueoBorrador bloqueo;
     private final ConsultaDetalleTramite consulta;
     private final AuditoriaTramites auditoria;
 
-    public EditarBorrador(JdbcClient jdbc, ConsultaDetalleTramite consulta, AuditoriaTramites auditoria) {
+    public EditarBorrador(JdbcClient jdbc, BloqueoBorrador bloqueo, ConsultaDetalleTramite consulta,
+                          AuditoriaTramites auditoria) {
         this.jdbc = jdbc;
+        this.bloqueo = bloqueo;
         this.consulta = consulta;
         this.auditoria = auditoria;
     }
 
     @Transactional
     public DetalleTramite ejecutar(UUID usuario, UUID tramite, long version, DatosBorrador datos) {
-        BorradorGuardado actual = bloquear(usuario, tramite);
-        if (actual.estado() != EstadoPasantia.BORRADOR) {
-            throw new EdicionRechazadaException(Motivo.TRAMITE_NO_EDITABLE);
-        }
-        if (actual.version() != version) {
-            throw new EdicionRechazadaException(Motivo.VERSION_DESACTUALIZADA);
-        }
+        bloqueo.bloquear(usuario, tramite, version);
+        BorradorGuardado actual = leerDatos(tramite);
 
         UUID entidad = datos.entidad() == null ? null : registrarEntidad(datos.entidad());
         if (!actual.coincideCon(entidad, datos)) {
@@ -41,28 +38,21 @@ public class EditarBorrador {
         return consulta.buscar(usuario, tramite).orElseThrow();
     }
 
-    private BorradorGuardado bloquear(UUID usuario, UUID tramite) {
+    private BorradorGuardado leerDatos(UUID tramite) {
         return jdbc.sql("""
-                SELECT p.estado, p.version, p.entidad_id, p.tutor_empresarial, p.tutor_academico,
-                       p.fecha_inicio, p.fecha_fin, p.horas
-                FROM pasantia p
-                JOIN estudiante s ON s.id = p.estudiante_id
-                WHERE p.id = :tramite AND s.usuario_id = :usuario
-                FOR UPDATE OF p
+                SELECT entidad_id, tutor_empresarial, tutor_academico, fecha_inicio, fecha_fin, horas
+                FROM pasantia
+                WHERE id = :tramite
                 """)
             .param("tramite", tramite)
-            .param("usuario", usuario)
             .query((rs, fila) -> new BorradorGuardado(
-                EstadoPasantia.valueOf(rs.getString("estado")),
-                rs.getLong("version"),
                 rs.getObject("entidad_id", UUID.class),
                 rs.getString("tutor_empresarial"),
                 rs.getString("tutor_academico"),
                 rs.getObject("fecha_inicio", LocalDate.class),
                 rs.getObject("fecha_fin", LocalDate.class),
                 rs.getObject("horas", Integer.class)))
-            .optional()
-            .orElseThrow(TramiteNoEncontradoException::new);
+            .single();
     }
 
     /** Reutiliza la entidad con el mismo RUC sin modificarla; si no existe, la crea con los datos recibidos. */
@@ -106,8 +96,6 @@ public class EditarBorrador {
     }
 
     private record BorradorGuardado(
-        EstadoPasantia estado,
-        long version,
         UUID entidad,
         String tutorEmpresarial,
         String tutorAcademico,
