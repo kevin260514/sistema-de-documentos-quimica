@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '../../api/client'
+import { boton, campo } from '../../components/estilos'
 import { guardarBorrador, type DatosBorrador, type DetalleTramite, type EntidadReceptora } from './tramite'
 
 interface Props {
@@ -9,8 +10,6 @@ interface Props {
   alRecargar: () => void
 }
 
-const campo = 'mt-1 block w-full rounded-md border border-slate-300 px-3 py-2'
-const boton = 'rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50'
 
 /** El padre debe montarlo con key={tramite.version} para mostrar los datos que devuelve el servidor tras guardar. */
 export function FormularioBorrador({ tramite, alGuardar, alEditar, alRecargar }: Props) {

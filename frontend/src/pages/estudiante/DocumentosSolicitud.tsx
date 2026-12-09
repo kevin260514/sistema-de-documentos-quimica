@@ -1,17 +1,14 @@
 import { useState, type ChangeEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../api/client'
+import { DatosDocumento } from '../../components/DatosDocumento'
+import { boton } from '../../components/estilos'
 import {
   MAXIMO_MB, claveDocumentos, descargarDocumento, obtenerRequisitos, subirDocumento, validarArchivo,
   type Requisito,
 } from './documentos'
 import { claveTramite } from './tramite'
 
-const boton = 'rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50'
-const fechaHora = new Intl.DateTimeFormat('es-EC', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Guayaquil',
-})
-const kilobytes = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 0 })
 
 interface Props {
   tramite: string
@@ -86,14 +83,7 @@ function FilaRequisito({ tramite, requisito, editable }: Props & { requisito: Re
           {requisito.nombre}{' '}
           <span className="font-normal text-slate-600">{requisito.obligatorio ? '(obligatorio)' : '(opcional)'}</span>
         </p>
-        {documento
-          ? (
-            <p className="text-sm text-slate-600">
-              {documento.nombreOriginal} · versión {documento.version} ·{' '}
-              {kilobytes.format(documento.tamanoBytes / 1024)} KB · {fechaHora.format(new Date(documento.subidoEn))}
-            </p>
-          )
-          : <p className="text-sm text-slate-600">Pendiente</p>}
+        <DatosDocumento documento={documento} />
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       </div>
       <div className="flex gap-2">

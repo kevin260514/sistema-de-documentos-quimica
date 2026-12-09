@@ -10,6 +10,7 @@ import { AdminPage } from './pages/admin/AdminPage'
 import { MisTramitesPage } from './pages/estudiante/MisTramitesPage'
 import { TramitePage } from './pages/estudiante/TramitePage'
 import { BandejaPage } from './pages/secretario/BandejaPage'
+import { RevisionSolicitudPage } from './pages/secretario/RevisionSolicitudPage'
 import { AvalesPendientesPage } from './pages/subdecano/AvalesPendientesPage'
 
 function Inicio() {
@@ -46,6 +47,7 @@ export default function App() {
             </Route>
             <Route element={<ProtectedRoute roles={['SECRETARIO']} />}>
               <Route path="/secretario" element={<BandejaPage />} />
+              <Route path="/secretario/solicitudes/:id" element={<RevisionSolicitudPage />} />
             </Route>
             <Route element={<ProtectedRoute roles={['SUBDECANO']} />}>
               <Route path="/subdecano" element={<AvalesPendientesPage />} />

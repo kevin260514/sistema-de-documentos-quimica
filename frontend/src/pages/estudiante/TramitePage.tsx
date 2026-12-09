@@ -2,16 +2,13 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
+import { ResumenTramite } from '../../components/ResumenTramite'
+import { boton } from '../../components/estilos'
 import { DocumentosSolicitud } from './DocumentosSolicitud'
 import { EnvioSolicitud } from './EnvioSolicitud'
 import { FormularioBorrador } from './FormularioBorrador'
 import { claveTramite, nombreEstado, obtenerTramite, type DetalleTramite } from './tramite'
 
-const boton = 'rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50'
-const fecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeZone: 'UTC' })
-const fechaHora = new Intl.DateTimeFormat('es-EC', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Guayaquil',
-})
 
 export function TramitePage() {
   const { id = '' } = useParams()
@@ -57,7 +54,7 @@ export function TramitePage() {
               <FormularioBorrador key={tramite.data.version} tramite={tramite.data} alGuardar={actualizar}
                 alEditar={() => setGuardado(false)} alRecargar={() => void tramite.refetch()} />
             )
-            : <Resumen tramite={tramite.data} />}
+            : <ResumenTramite tramite={tramite.data} />}
           <DocumentosSolicitud tramite={tramite.data.id} editable={tramite.data.editable} />
           {tramite.data.editable && (
             <EnvioSolicitud tramite={tramite.data} alEnviar={actualizar} alRecargar={() => void tramite.refetch()} />
@@ -65,27 +62,5 @@ export function TramitePage() {
         </>
       )}
     </section>
-  )
-}
-
-function Resumen({ tramite }: { tramite: DetalleTramite }) {
-  const filas: [string, string | number | null][] = [
-    ['RUC', tramite.entidad?.ruc ?? null],
-    ['Tutor empresarial', tramite.tutorEmpresarial],
-    ['Tutor académico', tramite.tutorAcademico],
-    ['Fecha de inicio', tramite.fechaInicio && fecha.format(new Date(tramite.fechaInicio))],
-    ['Fecha de fin', tramite.fechaFin && fecha.format(new Date(tramite.fechaFin))],
-    ['Horas', tramite.horas],
-    ['Enviada a Secretaría', tramite.enviadaEn && fechaHora.format(new Date(tramite.enviadaEn))],
-  ]
-  return (
-    <dl className="grid gap-x-6 gap-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
-      {filas.map(([etiqueta, valor]) => (
-        <div key={etiqueta}>
-          <dt className="text-slate-600">{etiqueta}</dt>
-          <dd className="font-medium">{valor ?? '—'}</dd>
-        </div>
-      ))}
-    </dl>
   )
 }
