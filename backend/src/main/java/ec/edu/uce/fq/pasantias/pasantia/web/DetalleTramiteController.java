@@ -4,6 +4,7 @@ import ec.edu.uce.fq.pasantias.pasantia.ConsultaDetalleTramite;
 import ec.edu.uce.fq.pasantias.pasantia.DatosBorrador;
 import ec.edu.uce.fq.pasantias.pasantia.DetalleTramite;
 import ec.edu.uce.fq.pasantias.pasantia.EditarBorrador;
+import ec.edu.uce.fq.pasantias.pasantia.EnviarSolicitud;
 import ec.edu.uce.fq.pasantias.pasantia.EntidadReceptora;
 import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
 import jakarta.validation.Valid;
@@ -23,20 +24,24 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Detalle y edición del trámite propio del estudiante (SPEC-009). */
+/** Detalle, edición (SPEC-009) y envío (SPEC-011) del trámite propio del estudiante. */
 @RestController
 public class DetalleTramiteController {
 
     private final ConsultaDetalleTramite consulta;
     private final EditarBorrador editarBorrador;
+    private final EnviarSolicitud enviarSolicitud;
 
-    public DetalleTramiteController(ConsultaDetalleTramite consulta, EditarBorrador editarBorrador) {
+    public DetalleTramiteController(ConsultaDetalleTramite consulta, EditarBorrador editarBorrador,
+                                    EnviarSolicitud enviarSolicitud) {
         this.consulta = consulta;
         this.editarBorrador = editarBorrador;
+        this.enviarSolicitud = enviarSolicitud;
     }
 
     @GetMapping("/api/pasantias/mias/{id}")
@@ -52,6 +57,15 @@ public class DetalleTramiteController {
         @Valid @RequestBody BorradorSolicitud solicitud
     ) {
         return sinCache(editarBorrador.ejecutar(usuario(jwt), id, solicitud.version(), solicitud.datos()));
+    }
+
+    @PostMapping("/api/pasantias/mias/{id}/envio")
+    public ResponseEntity<DetalleTramite> enviar(
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable("id") UUID id,
+        @Valid @RequestBody EnvioSolicitud solicitud
+    ) {
+        return sinCache(enviarSolicitud.ejecutar(usuario(jwt), id, solicitud.version()));
     }
 
     private static UUID usuario(Jwt jwt) {
@@ -81,6 +95,8 @@ public class DetalleTramiteController {
                 tutorEmpresarial, tutorAcademico, fechaInicio, fechaFin, horas);
         }
     }
+
+    public record EnvioSolicitud(@NotNull @PositiveOrZero Long version) {}
 
     public record EntidadSolicitud(
         @NotBlank @Pattern(regexp = "[0-9]{13}", message = "El RUC debe tener 13 dígitos.") String ruc,

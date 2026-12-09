@@ -3,11 +3,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { DocumentosSolicitud } from './DocumentosSolicitud'
+import { EnvioSolicitud } from './EnvioSolicitud'
 import { FormularioBorrador } from './FormularioBorrador'
 import { claveTramite, nombreEstado, obtenerTramite, type DetalleTramite } from './tramite'
 
 const boton = 'rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50'
 const fecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeZone: 'UTC' })
+const fechaHora = new Intl.DateTimeFormat('es-EC', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Guayaquil',
+})
 
 export function TramitePage() {
   const { id = '' } = useParams()
@@ -22,7 +26,7 @@ export function TramitePage() {
   function actualizar(actualizado: DetalleTramite) {
     queryClient.setQueryData(claveTramite(id), actualizado)
     void queryClient.invalidateQueries({ queryKey: ['mis-tramites'] })
-    setGuardado(true)
+    setGuardado(actualizado.editable)
   }
 
   return (
@@ -55,6 +59,9 @@ export function TramitePage() {
             )
             : <Resumen tramite={tramite.data} />}
           <DocumentosSolicitud tramite={tramite.data.id} editable={tramite.data.editable} />
+          {tramite.data.editable && (
+            <EnvioSolicitud tramite={tramite.data} alEnviar={actualizar} alRecargar={() => void tramite.refetch()} />
+          )}
         </>
       )}
     </section>
@@ -69,6 +76,7 @@ function Resumen({ tramite }: { tramite: DetalleTramite }) {
     ['Fecha de inicio', tramite.fechaInicio && fecha.format(new Date(tramite.fechaInicio))],
     ['Fecha de fin', tramite.fechaFin && fecha.format(new Date(tramite.fechaFin))],
     ['Horas', tramite.horas],
+    ['Enviada a Secretaría', tramite.enviadaEn && fechaHora.format(new Date(tramite.enviadaEn))],
   ]
   return (
     <dl className="grid gap-x-6 gap-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">

@@ -59,15 +59,15 @@ class ConsultaMisTramitesIntegrationTest extends JpaIntegrationTestSupport {
 
         jdbc.update("""
             insert into pasantia (id, estudiante_id, periodo_id, entidad_id, tutor_empresarial,
-              fecha_inicio, fecha_fin, horas, estado, creado_en)
+              fecha_inicio, fecha_fin, horas, estado, creado_en, enviada_en)
             values (?, ?, ?, ?, 'Tutor', date '2026-02-01', date '2026-02-28', 80, 'OBSERVADA',
-              timestamptz '2026-02-01 12:00:00Z')
+              timestamptz '2026-02-01 12:00:00Z', timestamptz '2026-02-01 12:00:00Z')
             """, observado, fichaEstudiante, periodo, entidad);
         jdbc.update("""
             insert into pasantia (id, estudiante_id, periodo_id, entidad_id, tutor_empresarial,
-              fecha_inicio, fecha_fin, horas, estado, creado_en)
+              fecha_inicio, fecha_fin, horas, estado, creado_en, enviada_en)
             values (gen_random_uuid(), ?, ?, ?, 'Tutor', date '2026-01-02', date '2026-01-31', 80, 'FINALIZADA',
-              timestamptz '2026-01-01 12:00:00Z')
+              timestamptz '2026-01-01 12:00:00Z', timestamptz '2026-01-01 12:00:00Z')
             """,
             fichaEstudiante, periodo, entidad);
         jdbc.update("insert into pasantia (id, estudiante_id, periodo_id) values (gen_random_uuid(), ?, ?)", otraFicha, periodo);

@@ -4,6 +4,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -14,9 +15,11 @@ import org.springframework.stereotype.Service;
 public class ConsultaDetalleTramite {
 
     private final JdbcClient jdbc;
+    private final RequisitosEnvio requisitosEnvio;
 
-    public ConsultaDetalleTramite(JdbcClient jdbc) {
+    public ConsultaDetalleTramite(JdbcClient jdbc, RequisitosEnvio requisitosEnvio) {
         this.jdbc = jdbc;
+        this.requisitosEnvio = requisitosEnvio;
     }
 
     public Optional<DetalleTramite> buscar(UUID usuario, UUID tramite) {
@@ -24,7 +27,7 @@ public class ConsultaDetalleTramite {
                 SELECT p.id, p.estado, p.version, pa.nombre AS periodo, p.entidad_id,
                        e.ruc, e.nombre, e.direccion, e.contacto_nombre, e.contacto_correo, e.contacto_telefono,
                        p.tutor_empresarial, p.tutor_academico, p.fecha_inicio, p.fecha_fin, p.horas,
-                       p.actualizado_en
+                       p.enviada_en, p.actualizado_en
                 FROM pasantia p
                 JOIN estudiante s ON s.id = p.estudiante_id
                 JOIN periodo_academico pa ON pa.id = p.periodo_id
@@ -34,7 +37,10 @@ public class ConsultaDetalleTramite {
             .param("tramite", tramite)
             .param("usuario", usuario)
             .query((rs, fila) -> leer(rs))
-            .optional();
+            .optional()
+            .map(detalle -> detalle.editable()
+                ? detalle.conFaltantes(requisitosEnvio.faltantes(detalle.id()))
+                : detalle);
     }
 
     private static DetalleTramite leer(ResultSet rs) throws SQLException {
@@ -51,7 +57,9 @@ public class ConsultaDetalleTramite {
             rs.getObject("fecha_inicio", LocalDate.class),
             rs.getObject("fecha_fin", LocalDate.class),
             rs.getObject("horas", Integer.class),
-            rs.getObject("actualizado_en", OffsetDateTime.class));
+            rs.getObject("enviada_en", OffsetDateTime.class),
+            rs.getObject("actualizado_en", OffsetDateTime.class),
+            List.of());
     }
 
     private static EntidadReceptora leerEntidad(ResultSet rs) throws SQLException {

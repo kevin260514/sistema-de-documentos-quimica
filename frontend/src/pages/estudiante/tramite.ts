@@ -25,7 +25,10 @@ export interface DetalleTramite extends DatosBorrador {
   editable: boolean
   version: number
   periodo: string
+  enviadaEn: string | null
   actualizadoEn: string
+  /** Lo calcula el servidor; vacío si el borrador puede enviarse o si ya no es borrador. */
+  faltantesParaEnviar: string[]
 }
 
 export const claveTramite = (id: string) => ['tramite', id] as const
@@ -36,6 +39,10 @@ export function obtenerTramite(id: string, signal?: AbortSignal) {
 
 export function guardarBorrador(id: string, version: number, datos: DatosBorrador) {
   return api.put<DetalleTramite>(`/pasantias/mias/${encodeURIComponent(id)}`, { version, ...datos })
+}
+
+export function enviarSolicitud(id: string, version: number) {
+  return api.post<DetalleTramite>(`/pasantias/mias/${encodeURIComponent(id)}/envio`, { version })
 }
 
 export function nombreEstado(estado: string) {

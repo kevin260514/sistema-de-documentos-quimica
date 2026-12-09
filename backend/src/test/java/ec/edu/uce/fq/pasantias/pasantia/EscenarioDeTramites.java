@@ -54,18 +54,37 @@ public final class EscenarioDeTramites {
             """, UUID.class, periodo, cuenta);
     }
 
-    /** Completa los datos obligatorios y pasa el trámite a ENVIADA, como lo hará T01. */
-    public void marcarEnviado(UUID tramite) {
-        String ruc = rucUnico();
+    /** Registra los datos y los documentos obligatorios que exige el envío (SPEC-011), sin enviarlo. */
+    public void completarBorrador(UUID tramite) {
         UUID entidad = jdbc.queryForObject("""
-            insert into entidad_receptora (id, ruc, nombre) values (gen_random_uuid(), ?, 'Entidad enviada')
+            insert into entidad_receptora (id, ruc, nombre) values (gen_random_uuid(), ?, 'Entidad de prueba')
             returning id
-            """, UUID.class, ruc);
+            """, UUID.class, rucUnico());
         jdbc.update("""
-            update pasantia set estado = 'ENVIADA', entidad_id = ?, tutor_empresarial = 'Tutor',
+            update pasantia set entidad_id = ?, tutor_empresarial = 'Tutor',
                 fecha_inicio = current_date, fecha_fin = current_date + 60, horas = 240
             where id = ?
             """, entidad, tramite);
+        jdbc.update("""
+            insert into documento (id, pasantia_id, etapa, tipo, nombre_original, ruta, tipo_mime,
+                                   tamano_bytes, hash_sha256, subido_por)
+            select gen_random_uuid(), p.id, 'SOLICITUD', t.codigo, t.codigo || '.pdf', p.id || '/' || t.codigo || '.pdf',
+                   'application/pdf', 1, repeat('0', 64), s.usuario_id
+            from pasantia p
+            join estudiante s on s.id = p.estudiante_id
+            cross join tipo_documento t
+            where p.id = ? and t.etapa = 'SOLICITUD' and t.activo and t.obligatorio
+            """, tramite);
+    }
+
+    /** Deja el trámite en ENVIADA como si hubiera pasado T01. */
+    public void marcarEnviado(UUID tramite) {
+        completarBorrador(tramite);
+        jdbc.update("update pasantia set estado = 'ENVIADA', enviada_en = now() where id = ?", tramite);
+    }
+
+    public void desactivarPeriodo() {
+        jdbc.update("update periodo_academico set activo = false where id = ?", periodo);
     }
 
     /** RUC válido y único para esta prueba; se elimina en {@link #limpiar()}. */

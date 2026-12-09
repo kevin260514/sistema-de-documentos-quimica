@@ -4,6 +4,7 @@ import static ec.edu.uce.fq.pasantias.web.SesionApiDePrueba.bearer;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -30,7 +31,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
-/** Contrato HTTP de SPEC-009: GET y PUT /api/pasantias/mias/{id}. */
+/** Contrato HTTP de SPEC-009 y SPEC-011: detalle, edición y envío del trámite propio. */
 @TestPropertySource(properties = {
     "app.security.auth-api-enabled=true",
     "app.security.allowed-origins=" + SesionApiDePrueba.ORIGEN,
@@ -134,6 +135,35 @@ class DetalleTramiteApiIntegrationTest extends JpaIntegrationTestSupport {
         guardar(borrador, token, "{\"version\": 1}")
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.codigo").value("TRAMITE_NO_EDITABLE"));
+    }
+
+    @Test
+    void enviaSoloCuandoNoFaltaNada() throws Exception {
+        mvc.perform(get(TRAMITE, borrador).secure(true).header(HttpHeaders.AUTHORIZATION, bearer(token)))
+            .andExpect(jsonPath("$.faltantesParaEnviar.length()").value(7));
+        enviar("{\"version\": 0}")
+            .andExpect(status().is(422))
+            .andExpect(jsonPath("$.faltantes[0]").value("Entidad receptora"));
+
+        escenario.completarBorrador(borrador);
+        enviar("{}").andExpect(status().isBadRequest());
+        enviar("{\"version\": 0}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.estado").value("ENVIADA"))
+            .andExpect(jsonPath("$.editable").value(false))
+            .andExpect(jsonPath("$.enviadaEn").isNotEmpty())
+            .andExpect(jsonPath("$.faltantesParaEnviar.length()").value(0));
+
+        enviar("{\"version\": 1}")
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.codigo").value("TRAMITE_NO_EDITABLE"));
+    }
+
+    private ResultActions enviar(String cuerpo) throws Exception {
+        return mvc.perform(post(TRAMITE + "/envio", borrador).secure(true)
+            .header(HttpHeaders.AUTHORIZATION, bearer(token))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(cuerpo));
     }
 
     private ResultActions guardar(UUID tramite, String accessToken, String cuerpo) throws Exception {
