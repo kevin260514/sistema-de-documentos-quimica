@@ -5,6 +5,7 @@ import {
   MAXIMO_MB, claveDocumentos, descargarDocumento, obtenerRequisitos, subirDocumento, validarArchivo,
   type Requisito,
 } from './documentos'
+import { claveTramite } from './tramite'
 
 const boton = 'rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50'
 const fechaHora = new Intl.DateTimeFormat('es-EC', {
@@ -56,7 +57,11 @@ function FilaRequisito({ tramite, requisito, editable }: Props & { requisito: Re
   const [error, setError] = useState<string | null>(null)
   const subida = useMutation({
     mutationFn: (archivo: File) => subirDocumento(tramite, requisito.tipo, archivo),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: claveDocumentos(tramite) }),
+    // El detalle también cambia: los documentos obligatorios cuentan para poder enviar.
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: claveDocumentos(tramite) }),
+      queryClient.invalidateQueries({ queryKey: claveTramite(tramite) }),
+    ]),
     onError: (e) => setError(e instanceof ApiError && e.status !== 500 ? e.message : 'No pudimos subir el documento.'),
   })
   const descarga = useMutation({

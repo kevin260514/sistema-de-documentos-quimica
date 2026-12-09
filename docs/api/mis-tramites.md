@@ -17,3 +17,7 @@ Para probar el flujo en un entorno local de desarrollo, activa la API de autenti
 ## Documentos de la solicitud
 
 `GET /api/pasantias/mias/{id}/documentos` lista los requisitos configurados con la versión vigente de cada documento. `POST /api/pasantias/mias/{id}/documentos/{tipo}` sube un PDF (`multipart/form-data`, campo `archivo`) y `GET /api/pasantias/mias/{id}/documentos/{documentoId}/archivo` lo descarga. El contrato completo está en [SPEC-010](../specifications/SPEC-010-documentos-solicitud.md).
+
+## Envío a Secretaría
+
+`POST /api/pasantias/mias/{id}/envio` con `{ "version": n }` envía el borrador completo (T01). Responde `422` con `faltantes` si falta algún dato o documento obligatorio, y `409` si el trámite ya no es borrador o la versión está desactualizada. El detalle del trámite incluye `faltantesParaEnviar` y `enviadaEn`. El contrato completo está en [SPEC-011](../specifications/SPEC-011-enviar-solicitud.md).
