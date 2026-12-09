@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -22,7 +23,17 @@ public class ConsultaDetalleTramite {
         this.requisitosEnvio = requisitosEnvio;
     }
 
+    /** Trámite del estudiante, en cualquier estado (RN3). */
     public Optional<DetalleTramite> buscar(UUID usuario, UUID tramite) {
+        return consultar("s.usuario_id = :usuario", tramite, Map.of("usuario", usuario));
+    }
+
+    /** Trámite para Secretaría: los borradores son privados del estudiante y no se encuentran. */
+    public Optional<DetalleTramite> buscarEnviado(UUID tramite) {
+        return consultar("p.estado <> 'BORRADOR'", tramite, Map.of());
+    }
+
+    private Optional<DetalleTramite> consultar(String condicion, UUID tramite, Map<String, ?> parametros) {
         return jdbc.sql("""
                 SELECT p.id, p.estado, p.version, pa.nombre AS periodo, p.entidad_id,
                        e.ruc, e.nombre, e.direccion, e.contacto_nombre, e.contacto_correo, e.contacto_telefono,
@@ -32,10 +43,10 @@ public class ConsultaDetalleTramite {
                 JOIN estudiante s ON s.id = p.estudiante_id
                 JOIN periodo_academico pa ON pa.id = p.periodo_id
                 LEFT JOIN entidad_receptora e ON e.id = p.entidad_id
-                WHERE p.id = :tramite AND s.usuario_id = :usuario
-                """)
+                WHERE p.id = :tramite AND\s
+                """ + condicion)
             .param("tramite", tramite)
-            .param("usuario", usuario)
+            .params(parametros)
             .query((rs, fila) -> leer(rs))
             .optional()
             .map(detalle -> detalle.editable()

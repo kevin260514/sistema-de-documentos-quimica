@@ -35,6 +35,18 @@ public class SecurityConfig {
 
     private static final int BCRYPT_COST = 12;
 
+    /** Rol operativo: API de autenticación habilitada, rol exigido y contraseña temporal ya cambiada. */
+    private static AuthorizationManager<RequestAuthorizationContext> accesoOperativo(
+        String rol,
+        boolean authApiEnabled,
+        JwtPasswordChangeAuthorizationManager passwordChangeManager
+    ) {
+        return AuthorizationManagers.allOf(
+            (authentication, context) -> new AuthorizationDecision(authApiEnabled),
+            AuthorityAuthorizationManager.hasRole(rol),
+            passwordChangeManager);
+    }
+
     @Bean
     SecurityFilterChain securityFilterChain(
         HttpSecurity http,
@@ -54,6 +66,10 @@ public class SecurityConfig {
             (authentication, context) -> new AuthorizationDecision(authApiEnabled),
             AuthorityAuthorizationManager.hasRole("ADMIN")
         );
+        AuthorizationManager<RequestAuthorizationContext> accesoEstudiante =
+            accesoOperativo("ESTUDIANTE", authApiEnabled, passwordChangeManager);
+        AuthorizationManager<RequestAuthorizationContext> accesoSecretario =
+            accesoOperativo("SECRETARIO", authApiEnabled, passwordChangeManager);
 
         http
             .cors(cors -> cors.configurationSource(authHttpSecurity.corsSource()))
@@ -115,10 +131,9 @@ public class SecurityConfig {
                 .access(accesoAdmin)
                 .requestMatchers("/api/admin/**").denyAll()
                 .requestMatchers("/api/pasantias/mias", "/api/pasantias/mias/**")
-                .access(AuthorizationManagers.allOf(
-                    (authentication, context) -> new AuthorizationDecision(authApiEnabled),
-                    AuthorityAuthorizationManager.hasRole("ESTUDIANTE"),
-                    passwordChangeManager))
+                .access(accesoEstudiante)
+                .requestMatchers("/api/secretaria/**")
+                .access(accesoSecretario)
                 .anyRequest()
                 .access(passwordChangeManager)
             )

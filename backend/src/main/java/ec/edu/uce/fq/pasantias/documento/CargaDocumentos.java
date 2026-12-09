@@ -2,6 +2,7 @@ package ec.edu.uce.fq.pasantias.documento;
 
 import ec.edu.uce.fq.pasantias.config.AppProperties;
 import ec.edu.uce.fq.pasantias.documento.AlmacenDocumentos.ArchivoGuardado;
+import ec.edu.uce.fq.pasantias.domain.workflow.RolOperativo;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites.Accion;
 import ec.edu.uce.fq.pasantias.pasantia.BloqueoBorrador;
@@ -55,7 +56,7 @@ public class CargaDocumentos {
             return transaccion.execute(estado -> {
                 bloqueo.bloquear(usuario, tramite, null);
                 DocumentoSubido documento = insertar(usuario, tramite, tipo, nombreSeguro(nombreOriginal), archivo);
-                auditoria.registrarAccionDeEstudiante(usuario, Accion.SUBIR_DOCUMENTO, tramite);
+                auditoria.registrar(usuario, RolOperativo.ESTUDIANTE, Accion.SUBIR_DOCUMENTO, tramite);
                 return documento;
             });
         } catch (RuntimeException error) {

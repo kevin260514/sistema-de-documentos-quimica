@@ -1,5 +1,6 @@
 package ec.edu.uce.fq.pasantias.pasantia;
 
+import ec.edu.uce.fq.pasantias.domain.workflow.RolOperativo;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites.Accion;
 import java.time.LocalDate;
 import java.util.Objects;
@@ -33,7 +34,7 @@ public class EditarBorrador {
         UUID entidad = datos.entidad() == null ? null : registrarEntidad(datos.entidad());
         if (!actual.coincideCon(entidad, datos)) {
             actualizar(tramite, entidad, datos);
-            auditoria.registrarAccionDeEstudiante(usuario, Accion.EDITAR_BORRADOR, tramite);
+            auditoria.registrar(usuario, RolOperativo.ESTUDIANTE, Accion.EDITAR_BORRADOR, tramite);
         }
         return consulta.buscar(usuario, tramite).orElseThrow();
     }

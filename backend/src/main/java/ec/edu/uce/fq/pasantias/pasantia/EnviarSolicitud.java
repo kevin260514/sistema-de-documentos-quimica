@@ -1,5 +1,6 @@
 package ec.edu.uce.fq.pasantias.pasantia;
 
+import ec.edu.uce.fq.pasantias.domain.workflow.RolOperativo;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites.Accion;
 import java.util.List;
 import java.util.UUID;
@@ -40,7 +41,7 @@ public class EnviarSolicitud {
                 """)
             .param("tramite", tramite)
             .update();
-        auditoria.registrarAccionDeEstudiante(usuario, Accion.ENVIAR_SOLICITUD, tramite);
+        auditoria.registrar(usuario, RolOperativo.ESTUDIANTE, Accion.ENVIAR_SOLICITUD, tramite);
         return consulta.buscar(usuario, tramite).orElseThrow();
     }
 }
