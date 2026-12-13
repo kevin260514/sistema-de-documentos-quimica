@@ -5,6 +5,14 @@ import { boton } from '../../components/estilos'
 import { enviarSolicitud, type DetalleTramite } from './tramite'
 
 
+const TEXTOS_ENVIO = {
+  titulo: 'Enviar a Secretaría', verbo: 'enviar', pregunta: '¿Enviar ahora?', confirmar: 'Sí, enviar', enCurso: 'Enviando…',
+}
+const TEXTOS_REENVIO = {
+  titulo: 'Reenviar a Secretaría', verbo: 'reenviar', pregunta: '¿Reenviar ahora?', confirmar: 'Sí, reenviar',
+  enCurso: 'Reenviando…',
+}
+
 interface Props {
   tramite: DetalleTramite
   alEnviar: (enviado: DetalleTramite) => void
@@ -24,10 +32,11 @@ export function EnvioSolicitud({ tramite, alEnviar, alRecargar }: Props) {
     },
   })
   const faltantes = tramite.faltantesParaEnviar
+  const textos = tramite.estado === 'OBSERVADA' ? TEXTOS_REENVIO : TEXTOS_ENVIO
 
   return (
     <section aria-labelledby="titulo-envio" className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-      <h3 id="titulo-envio" className="font-semibold">Enviar a Secretaría</h3>
+      <h3 id="titulo-envio" className="font-semibold">{textos.titulo}</h3>
       {faltantes.length > 0
         ? (
           <div className="text-sm">
@@ -37,7 +46,7 @@ export function EnvioSolicitud({ tramite, alEnviar, alRecargar }: Props) {
             </ul>
           </div>
         )
-        : <p className="text-sm text-slate-700">Tu solicitud está completa. Revisa los datos antes de enviarla.</p>}
+        : <p className="text-sm text-slate-700">Tu solicitud está completa. Revisa los datos antes de {textos.verbo}la.</p>}
       {envio.isError && (
         <p role="alert" className="text-sm text-red-700">
           {envio.error instanceof ApiError ? envio.error.message : 'No pudimos enviar la solicitud. Inténtalo de nuevo.'}
@@ -46,10 +55,10 @@ export function EnvioSolicitud({ tramite, alEnviar, alRecargar }: Props) {
       {confirmando
         ? (
           <div className="space-y-2">
-            <p className="text-sm">Después de enviarla no podrás cambiar los datos ni los documentos. ¿Enviar ahora?</p>
+            <p className="text-sm">Después de enviarla no podrás cambiar los datos ni los documentos. {textos.pregunta}</p>
             <div className="flex gap-2">
               <button type="button" className={boton} disabled={envio.isPending} onClick={() => envio.mutate()}>
-                {envio.isPending ? 'Enviando…' : 'Sí, enviar'}
+                {envio.isPending ? textos.enCurso : textos.confirmar}
               </button>
               <button type="button" className={boton} disabled={envio.isPending} onClick={() => setConfirmando(false)}>
                 Cancelar
@@ -59,7 +68,7 @@ export function EnvioSolicitud({ tramite, alEnviar, alRecargar }: Props) {
         )
         : (
           <button type="button" className={boton} disabled={faltantes.length > 0} onClick={() => setConfirmando(true)}>
-            Enviar a Secretaría
+            {textos.titulo}
           </button>
         )}
     </section>

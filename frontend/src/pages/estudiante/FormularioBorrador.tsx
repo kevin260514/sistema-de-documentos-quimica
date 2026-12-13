@@ -114,12 +114,12 @@ export function FormularioBorrador({ tramite, alGuardar, alEditar, alRecargar }:
         </fieldset>
 
         <p className="text-sm text-slate-600">
-          Puedes guardar el borrador incompleto y continuar después.
+          Puedes guardar aunque falten datos y continuar después.
         </p>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <button type="submit" className={boton} disabled={desactualizado}>
-            {guardando ? 'Guardando…' : 'Guardar borrador'}
+            {guardando ? 'Guardando…' : 'Guardar cambios'}
           </button>
           {desactualizado && (
             <button type="button" className={boton} onClick={alRecargar}>Cargar datos actuales</button>

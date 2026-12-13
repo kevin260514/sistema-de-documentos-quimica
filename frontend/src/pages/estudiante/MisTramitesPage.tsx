@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
-import { nombreEstado } from './tramite'
+import { accionSobreTramite, nombreEstado } from './tramite'
 
 interface Tramite {
   id: string
@@ -80,7 +80,7 @@ function Listado({ usuarioId }: { usuarioId: string }) {
                     <p className="text-sm font-semibold">{nombreEstado(tramite.estado)}</p>
                     {tramite.observacion && <p className="whitespace-pre-wrap break-words text-sm text-slate-700">{tramite.observacion}</p>}
                     <Link to={`/estudiante/tramites/${tramite.id}`} className="inline-block text-sm text-slate-700 underline">
-                      {tramite.estado === 'BORRADOR' ? 'Completar borrador' : 'Ver detalle'}
+                      {accionSobreTramite(tramite.estado)}
                     </Link>
                   </li>
                 ))}

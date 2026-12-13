@@ -28,6 +28,8 @@ export interface DetalleTramite extends DatosBorrador {
   periodo: string
   enviadaEn: string | null
   actualizadoEn: string
+  /** Comentario vigente de Secretaría cuando el trámite está observado; null en otro caso. */
+  observacion: string | null
   /** Lo calcula el servidor; vacío si el borrador puede enviarse o si ya no es borrador. */
   faltantesParaEnviar: string[]
 }
@@ -44,6 +46,13 @@ export function guardarBorrador(id: string, version: number, datos: DatosBorrado
 
 export function enviarSolicitud(id: string, version: number) {
   return api.post<DetalleTramite>(`/pasantias/mias/${encodeURIComponent(id)}/envio`, { version })
+}
+
+/** Texto del enlace al trámite según lo que el estudiante puede hacer en él. */
+export function accionSobreTramite(estado: string) {
+  if (estado === 'BORRADOR') return 'Completar borrador'
+  if (estado === 'OBSERVADA') return 'Corregir y reenviar'
+  return 'Ver detalle'
 }
 
 export function nombreEstado(estado: string) {
