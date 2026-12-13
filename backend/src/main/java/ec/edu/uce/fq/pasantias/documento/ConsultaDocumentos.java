@@ -2,6 +2,7 @@ package ec.edu.uce.fq.pasantias.documento;
 
 import ec.edu.uce.fq.pasantias.pasantia.Etapa;
 import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
+import ec.edu.uce.fq.pasantias.pasantia.TramitesEnviados;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
@@ -58,9 +59,9 @@ public class ConsultaDocumentos {
         return archivo("s.usuario_id = :usuario", tramite, documento, Map.of("usuario", usuario));
     }
 
-    /** Cualquier versión de un documento de un trámite enviado; los borradores no se encuentran. */
+    /** Cualquier versión de un documento de un trámite enviado alguna vez ({@link TramitesEnviados}). */
     public ArchivoDeDocumento archivoDeTramiteEnviado(UUID tramite, UUID documento) {
-        return archivo("p.estado <> 'BORRADOR'", tramite, documento, Map.of());
+        return archivo(TramitesEnviados.CONDICION, tramite, documento, Map.of());
     }
 
     private ArchivoDeDocumento archivo(String condicion, UUID tramite, UUID documento, Map<String, ?> parametros) {

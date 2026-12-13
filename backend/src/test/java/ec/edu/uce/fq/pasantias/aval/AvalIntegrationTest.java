@@ -149,6 +149,25 @@ class AvalIntegrationTest extends JpaIntegrationTestSupport {
     }
 
     @Test
+    void secretariaAnulaElAvalEnFirmaYPuedeGenerarOtro() {
+        generarAval.ejecutar(secretaria, tramite, version());
+
+        resolverAval.anular(secretaria, tramite, version(), "El número de horas del aval es incorrecto.");
+
+        assertThat(estado()).isEqualTo("EVIDENCIAS_APROBADAS");
+        assertThat(avales.deTramite(tramite)).singleElement().satisfies(aval -> {
+            assertThat(aval.estado()).isEqualTo(EstadoAval.ANULADO);
+            assertThat(aval.motivo()).isEqualTo("El número de horas del aval es incorrecto.");
+        });
+        assertThat(acciones()).contains("ANULAR_AVAL");
+        assertThat(jdbc.queryForList("select asunto from notificacion where usuario_id = ? and pasantia_id = ?",
+            String.class, subdecano, tramite)).containsExactlyInAnyOrder("Aval por firmar", "Aval anulado");
+
+        generarAval.ejecutar(secretaria, tramite, version());
+        assertThat(estado()).isEqualTo("AVAL_PENDIENTE_FIRMA");
+    }
+
+    @Test
     void sinAvalPendienteNoSeFirmaNiSeRechaza() {
         assertThatThrownBy(() -> resolverAval.rechazar(subdecano, tramite, version(), "No corresponde."))
             .isInstanceOfSatisfying(EdicionRechazadaException.class,

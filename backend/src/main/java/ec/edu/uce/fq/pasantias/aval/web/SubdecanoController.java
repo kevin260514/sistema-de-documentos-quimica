@@ -3,6 +3,7 @@ package ec.edu.uce.fq.pasantias.aval.web;
 import ec.edu.uce.fq.pasantias.aval.BandejaAvales;
 import ec.edu.uce.fq.pasantias.aval.ConsultaAvales;
 import ec.edu.uce.fq.pasantias.aval.ResolverAval;
+import ec.edu.uce.fq.pasantias.common.SolicitudConMotivo;
 import ec.edu.uce.fq.pasantias.documento.ConsultaDocumentos;
 import ec.edu.uce.fq.pasantias.documento.web.RespuestaPdf;
 import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
@@ -11,10 +12,7 @@ import ec.edu.uce.fq.pasantias.revision.Expediente;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
-import jakarta.validation.constraints.Size;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.UUID;
@@ -100,7 +98,7 @@ public class SubdecanoController {
     public ResponseEntity<Expediente> rechazar(
         @AuthenticationPrincipal Jwt jwt,
         @PathVariable("id") UUID id,
-        @Valid @RequestBody RechazoAval rechazo
+        @Valid @RequestBody SolicitudConMotivo rechazo
     ) {
         resolverAval.rechazar(usuario(jwt), id, rechazo.version(), rechazo.motivo());
         return sinCache(expedientes.buscar(id));
@@ -119,9 +117,4 @@ public class SubdecanoController {
     private static <T> ResponseEntity<T> sinCache(T cuerpo) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(cuerpo);
     }
-
-    public record RechazoAval(
-        @NotNull @PositiveOrZero Long version,
-        @NotBlank(message = "Para rechazar el aval escribe el motivo.") @Size(max = 2000) String motivo
-    ) {}
 }

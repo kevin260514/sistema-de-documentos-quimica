@@ -72,7 +72,7 @@ public class GenerarAval {
                 ArchivoGuardado archivo = almacen.guardarPdf(tramite, new ByteArrayInputStream(pdf));
                 pdfEscrito.set(archivo.ruta());
                 registrar(secretario, tramite, numero, archivo);
-                gestion.pasarA(tramite, origen, EstadoPasantia.AVAL_PENDIENTE_FIRMA);
+                gestion.pasarA(tramite, origen, EstadoPasantia.AVAL_PENDIENTE_FIRMA, RolOperativo.SECRETARIO);
                 auditoria.registrar(secretario, RolOperativo.SECRETARIO, Accion.GENERAR_AVAL, tramite);
             });
         } catch (RuntimeException error) {

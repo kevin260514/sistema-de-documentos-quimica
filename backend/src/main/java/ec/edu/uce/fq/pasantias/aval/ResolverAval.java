@@ -20,8 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * El Subdecanato resuelve el aval pendiente (SPEC-016): lo firma a mano y sube el escaneo, con lo que el trámite
- * termina (T13 y A02), o lo rechaza con un motivo y vuelve a Secretaría (T14 y A03).
+ * Resuelve el aval en firma. El Subdecanato lo firma a mano y sube el escaneo, con lo que el trámite termina (T13 y
+ * A02, SPEC-016), o lo rechaza con un motivo (T14 y A03). Secretaría puede anularlo antes de la firma (T19 y A04,
+ * SPEC-018). Rechazar y anular devuelven el trámite a EVIDENCIAS_APROBADAS para generar otro aval.
  */
 @Service
 public class ResolverAval {
@@ -51,7 +52,7 @@ public class ResolverAval {
             transaccion.executeWithoutResult(estado -> {
                 EstadoPasantia origen = gestion.bloquear(tramite, version, CON_AVAL_EN_FIRMA, Motivo.AVAL_NO_PENDIENTE);
                 cerrarAval(tramite, subdecano, EstadoAval.FIRMADO, null, firmado);
-                gestion.pasarA(tramite, origen, EstadoPasantia.FINALIZADA);
+                gestion.pasarA(tramite, origen, EstadoPasantia.FINALIZADA, RolOperativo.SUBDECANO);
                 auditoria.registrar(subdecano, RolOperativo.SUBDECANO, Accion.FIRMAR_AVAL, tramite);
             });
         } catch (RuntimeException error) {
@@ -62,29 +63,41 @@ public class ResolverAval {
 
     @Transactional
     public void rechazar(UUID subdecano, UUID tramite, long version, String motivo) {
+        devolver(subdecano, RolOperativo.SUBDECANO, tramite, version, motivo, EstadoAval.RECHAZADO,
+            Accion.RECHAZAR_AVAL);
+    }
+
+    @Transactional
+    public void anular(UUID secretario, UUID tramite, long version, String motivo) {
+        devolver(secretario, RolOperativo.SECRETARIO, tramite, version, motivo, EstadoAval.ANULADO,
+            Accion.ANULAR_AVAL);
+    }
+
+    private void devolver(UUID usuario, RolOperativo rol, UUID tramite, long version, String motivo,
+                          EstadoAval destino, Accion accion) {
         String texto = Textos.normalizar(motivo);
         if (texto == null) {
-            throw new IllegalArgumentException("Para rechazar el aval escribe el motivo.");
+            throw new IllegalArgumentException("Escribe el motivo.");
         }
         EstadoPasantia origen = gestion.bloquear(tramite, version, CON_AVAL_EN_FIRMA, Motivo.AVAL_NO_PENDIENTE);
-        cerrarAval(tramite, subdecano, EstadoAval.RECHAZADO, texto, null);
-        gestion.pasarA(tramite, origen, EstadoPasantia.EVIDENCIAS_APROBADAS);
-        auditoria.registrar(subdecano, RolOperativo.SUBDECANO, Accion.RECHAZAR_AVAL, tramite);
+        cerrarAval(tramite, usuario, destino, texto, null);
+        gestion.pasarA(tramite, origen, EstadoPasantia.EVIDENCIAS_APROBADAS, rol);
+        auditoria.registrar(usuario, rol, accion, tramite);
     }
 
     /** Con el trámite bloqueado en AVAL_PENDIENTE_FIRMA existe exactamente un aval pendiente (ux_aval_uno_vigente). */
-    private void cerrarAval(UUID tramite, UUID subdecano, EstadoAval destino, String motivo, ArchivoGuardado firmado) {
+    private void cerrarAval(UUID tramite, UUID usuario, EstadoAval destino, String motivo, ArchivoGuardado firmado) {
         int actualizados = jdbc.sql("""
                 UPDATE aval
                 SET estado = :estado, motivo = :motivo, ruta_firmado = :ruta, hash_firmado = :hash,
-                    resuelto_por = :subdecano, resuelto_en = now()
+                    resuelto_por = :usuario, resuelto_en = now()
                 WHERE pasantia_id = :tramite AND estado = 'PENDIENTE_FIRMA'
                 """)
             .param("estado", destino.name())
             .param("motivo", motivo)
             .param("ruta", firmado == null ? null : firmado.ruta())
             .param("hash", firmado == null ? null : firmado.hashSha256())
-            .param("subdecano", subdecano)
+            .param("usuario", usuario)
             .param("tramite", tramite)
             .update();
         if (actualizados != 1) {

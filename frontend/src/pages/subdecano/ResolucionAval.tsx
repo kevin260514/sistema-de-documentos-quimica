@@ -1,14 +1,13 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { ApiError } from '../../api/client'
 import { AccionConfirmada } from '../../components/AccionConfirmada'
-import { boton, campo } from '../../components/estilos'
+import { AccionConMotivo } from '../../components/AccionConMotivo'
+import { campo } from '../../components/estilos'
 import { validarArchivo } from '../estudiante/documentos'
 import type { Expediente } from '../expediente/expediente'
 import type { AlActualizar } from '../expediente/PaginaExpediente'
 import { firmarAval, rechazarAval } from './avales'
-
-const MAX_MOTIVO = 2000
 
 interface Props {
   expediente: Expediente
@@ -20,7 +19,6 @@ interface Props {
 export function ResolucionAval({ expediente, alResolver, alRecargar }: Props) {
   const { id, version } = expediente.tramite
   const [escaneo, setEscaneo] = useState<File | null>(null)
-  const [motivo, setMotivo] = useState('')
   const [aviso, setAviso] = useState<string | null>(null)
   const alFallar = (error: Error) => {
     setAviso(error instanceof ApiError && error.status !== 500 ? error.message : 'No pudimos registrar la acción.')
@@ -32,7 +30,7 @@ export function ResolucionAval({ expediente, alResolver, alRecargar }: Props) {
     onError: alFallar,
   })
   const rechazo = useMutation({
-    mutationFn: () => rechazarAval(id, version, motivo),
+    mutationFn: (motivo: string) => rechazarAval(id, version, motivo),
     onSuccess: (actualizado) => alResolver(actualizado, 'Aval rechazado: volvió a Secretaría.'),
     onError: alFallar,
   })
@@ -43,13 +41,6 @@ export function ResolucionAval({ expediente, alResolver, alRecargar }: Props) {
     const invalido = archivo && validarArchivo(archivo)
     setAviso(invalido || null)
     setEscaneo(invalido ? null : archivo)
-  }
-
-  function rechazar(event: FormEvent) {
-    event.preventDefault()
-    if (!motivo.trim()) return setAviso('Escribe por qué rechazas el aval.')
-    setAviso(null)
-    rechazo.mutate()
   }
 
   return (
@@ -71,16 +62,13 @@ export function ResolucionAval({ expediente, alResolver, alRecargar }: Props) {
             + '¿Continuar?'}
           ejecutando={firma.isPending} deshabilitada={!escaneo || ocupado} alConfirmar={() => firma.mutate()} />
       </div>
-      <form onSubmit={rechazar} className="space-y-2 border-t border-slate-200 pt-4">
-        <label className="block text-sm">
-          Si el aval tiene un error, recházalo con el motivo y volverá a Secretaría
-          <textarea className={campo} rows={3} maxLength={MAX_MOTIVO} value={motivo} disabled={ocupado}
-            onChange={(event) => setMotivo(event.target.value)} />
-        </label>
-        <button type="submit" className={boton} disabled={ocupado}>
-          {rechazo.isPending ? 'Rechazando…' : 'Rechazar aval'}
-        </button>
-      </form>
+      <div className="border-t border-slate-200 pt-4">
+        <AccionConMotivo indicacion="Si el aval tiene un error, recházalo con el motivo y volverá a Secretaría"
+          etiqueta="Rechazar aval" confirmar="Sí, rechazar" enCurso="Rechazando…"
+          pregunta="Secretaría recibirá el motivo y tendrá que generar un aval nuevo. ¿Rechazar el aval?"
+          ejecutando={rechazo.isPending} deshabilitada={firma.isPending}
+          alConfirmar={(motivo) => { setAviso(null); rechazo.mutate(motivo) }} />
+      </div>
     </section>
   )
 }

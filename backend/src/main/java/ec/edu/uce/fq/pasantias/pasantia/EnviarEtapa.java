@@ -52,7 +52,7 @@ public class EnviarEtapa {
             .param("tramite", tramite)
             .update();
         auditoria.registrar(usuario, RolOperativo.ESTUDIANTE, accion(etapa, origen == etapa.observada()), tramite);
-        eventos.publishEvent(new TransicionTramite(tramite, origen, etapa.enviada()));
+        eventos.publishEvent(new TransicionTramite(tramite, origen, etapa.enviada(), RolOperativo.ESTUDIANTE));
         return consulta.buscar(usuario, tramite).orElseThrow();
     }
 

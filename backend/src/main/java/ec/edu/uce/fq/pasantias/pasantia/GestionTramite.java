@@ -1,5 +1,6 @@
 package ec.edu.uce.fq.pasantias.pasantia;
 
+import ec.edu.uce.fq.pasantias.domain.workflow.RolOperativo;
 import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException.Motivo;
 import java.util.Set;
 import java.util.UUID;
@@ -11,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Operaciones de Secretaría y del Subdecanato sobre un trámite enviado: bloquearlo con la versión que vieron y
- * cambiar su estado. Los borradores son privados del estudiante y no se encuentran.
+ * cambiar su estado. Solo encuentran los trámites enviados alguna vez ({@link TramitesEnviados}).
  */
 @Component
 public class GestionTramite {
@@ -30,12 +31,13 @@ public class GestionTramite {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public EstadoPasantia bloquear(UUID tramite, long versionEsperada, Set<EstadoPasantia> admitidos, Motivo motivo) {
-        EstadoYVersion actual = jdbc.sql("SELECT estado, version FROM pasantia WHERE id = :tramite FOR UPDATE")
+        EstadoYVersion actual = jdbc.sql(
+                "SELECT p.estado, p.version FROM pasantia p WHERE p.id = :tramite AND " + TramitesEnviados.CONDICION
+                    + " FOR UPDATE")
             .param("tramite", tramite)
             .query((rs, fila) ->
                 new EstadoYVersion(EstadoPasantia.valueOf(rs.getString("estado")), rs.getLong("version")))
             .optional()
-            .filter(fila -> fila.estado() != EstadoPasantia.BORRADOR)
             .orElseThrow(TramiteNoEncontradoException::new);
         if (!admitidos.contains(actual.estado())) {
             throw new EdicionRechazadaException(motivo);
@@ -51,7 +53,7 @@ public class GestionTramite {
      * {@link #bloquear}.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void pasarA(UUID tramite, EstadoPasantia origen, EstadoPasantia destino) {
+    public void pasarA(UUID tramite, EstadoPasantia origen, EstadoPasantia destino, RolOperativo actor) {
         jdbc.sql("""
                 UPDATE pasantia
                 SET estado = :destino, version = version + 1, actualizado_en = now()
@@ -60,7 +62,7 @@ public class GestionTramite {
             .param("destino", destino.name())
             .param("tramite", tramite)
             .update();
-        eventos.publishEvent(new TransicionTramite(tramite, origen, destino));
+        eventos.publishEvent(new TransicionTramite(tramite, origen, destino, actor));
     }
 
     private record EstadoYVersion(EstadoPasantia estado, long version) {}

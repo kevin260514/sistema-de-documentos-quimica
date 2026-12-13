@@ -1,5 +1,6 @@
 package ec.edu.uce.fq.pasantias.pasantia;
 
+import ec.edu.uce.fq.pasantias.pasantia.DetalleTramite.Cancelacion;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -28,9 +29,9 @@ public class ConsultaDetalleTramite {
         return consultar("s.usuario_id = :usuario", tramite, Map.of("usuario", usuario));
     }
 
-    /** Trámite para Secretaría: los borradores son privados del estudiante y no se encuentran. */
+    /** Trámite para Secretaría y el Subdecanato: solo los que se enviaron alguna vez ({@link TramitesEnviados}). */
     public Optional<DetalleTramite> buscarEnviado(UUID tramite) {
-        return consultar("p.estado <> 'BORRADOR'", tramite, Map.of());
+        return consultar(TramitesEnviados.CONDICION, tramite, Map.of());
     }
 
     private Optional<DetalleTramite> consultar(String condicion, UUID tramite, Map<String, ?> parametros) {
@@ -38,7 +39,8 @@ public class ConsultaDetalleTramite {
                 SELECT p.id, p.estado, p.version, pa.nombre AS periodo, p.entidad_id,
                        e.identificacion, e.nombre, e.direccion, e.contacto_nombre, e.contacto_correo, e.contacto_telefono,
                        p.tutor_empresarial, p.tutor_academico, p.fecha_inicio, p.fecha_fin, p.horas,
-                       p.enviada_en, p.actualizado_en, %s AS observacion
+                       p.enviada_en, p.actualizado_en, %s AS observacion,
+                       p.motivo_cancelacion, p.cancelada_en, p.cancelada_por <> s.usuario_id AS cancelada_por_secretaria
                 FROM pasantia p
                 JOIN estudiante s ON s.id = p.estudiante_id
                 JOIN periodo_academico pa ON pa.id = p.periodo_id
@@ -73,7 +75,15 @@ public class ConsultaDetalleTramite {
             rs.getObject("enviada_en", OffsetDateTime.class),
             rs.getObject("actualizado_en", OffsetDateTime.class),
             rs.getString("observacion"),
-            List.of());
+            List.of(),
+            estado.admiteCancelacion(),
+            leerCancelacion(rs));
+    }
+
+    private static Cancelacion leerCancelacion(ResultSet rs) throws SQLException {
+        OffsetDateTime canceladaEn = rs.getObject("cancelada_en", OffsetDateTime.class);
+        return canceladaEn == null ? null : new Cancelacion(rs.getString("motivo_cancelacion"), canceladaEn,
+            rs.getBoolean("cancelada_por_secretaria"));
     }
 
     private static EntidadReceptora leerEntidad(ResultSet rs) throws SQLException {

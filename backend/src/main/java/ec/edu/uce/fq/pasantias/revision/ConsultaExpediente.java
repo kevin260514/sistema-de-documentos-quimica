@@ -36,12 +36,13 @@ public class ConsultaExpediente {
     public Expediente buscar(UUID tramite) {
         DetalleTramite detalle = detalles.buscarEnviado(tramite).orElseThrow(TramiteNoEncontradoException::new);
         EstadoPasantia estado = EstadoPasantia.valueOf(detalle.estado());
-        List<Requisito> evidencias = Etapa.SOLICITUD.enCurso(estado)
-            ? List.of()
-            : documentos.requisitos(tramite, Etapa.EVIDENCIAS);
+        List<Requisito> evidencias = documentos.requisitos(tramite, Etapa.EVIDENCIAS);
+        // Se muestran si hay alguna subida o si el trámite sigue vivo después de la etapa de solicitud.
+        boolean conEvidencias = evidencias.stream().anyMatch(requisito -> requisito.documento() != null)
+            || (!Etapa.SOLICITUD.enCurso(estado) && !estado.esFinal());
         return new Expediente(detalle, estado.etapaEnRevision().orElse(null), estudiante(tramite),
-            documentos.requisitos(tramite, Etapa.SOLICITUD), evidencias, revisiones(tramite),
-            avales.deTramite(tramite));
+            documentos.requisitos(tramite, Etapa.SOLICITUD), conEvidencias ? evidencias : List.of(),
+            revisiones(tramite), avales.deTramite(tramite));
     }
 
     private Estudiante estudiante(UUID tramite) {

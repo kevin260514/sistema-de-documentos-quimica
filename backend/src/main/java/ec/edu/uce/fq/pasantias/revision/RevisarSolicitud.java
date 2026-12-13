@@ -49,7 +49,7 @@ public class RevisarSolicitud {
         EstadoPasantia origen = gestion.bloquear(tramite, version, EN_REVISION, Motivo.SOLICITUD_YA_REVISADA);
         Etapa etapa = origen.etapaEnRevision().orElseThrow();
         registrarRevision(revisor, tramite, etapa, decision, texto);
-        gestion.pasarA(tramite, origen, decision.destino(etapa));
+        gestion.pasarA(tramite, origen, decision.destino(etapa), RolOperativo.SECRETARIO);
         auditoria.registrar(revisor, RolOperativo.SECRETARIO, decision.accion(etapa), tramite);
         return expedientes.buscar(tramite);
     }

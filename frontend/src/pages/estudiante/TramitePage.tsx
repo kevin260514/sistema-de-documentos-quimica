@@ -2,14 +2,15 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
+import { AvisoCancelacion } from '../../components/AvisoCancelacion'
 import { ResumenTramite } from '../../components/ResumenTramite'
 import { boton } from '../../components/estilos'
 import { AvisoTramite } from './AvisoTramite'
+import { CancelacionPropia } from './CancelacionPropia'
 import { DocumentosEtapa } from './DocumentosEtapa'
 import { EnvioEtapa } from './EnvioEtapa'
 import { FormularioBorrador } from './FormularioBorrador'
 import { claveTramite, nombreEstado, obtenerTramite, tieneEvidencias, type DetalleTramite } from './tramite'
-
 
 export function TramitePage() {
   const { id = '' } = useParams()
@@ -61,6 +62,7 @@ export function TramitePage() {
               )}
             </div>
           )}
+          {tramite.data.cancelacion && <AvisoCancelacion cancelacion={tramite.data.cancelacion} />}
           <AvisoTramite id={tramite.data.id} estado={tramite.data.estado} />
           {guardado && <p role="status" className="text-sm text-green-700">Cambios guardados.</p>}
           {tramite.data.editable
@@ -77,6 +79,10 @@ export function TramitePage() {
           )}
           {tramite.data.etapaEditable && (
             <EnvioEtapa tramite={tramite.data} etapa={tramite.data.etapaEditable} alEnviar={actualizar}
+              alRecargar={() => void tramite.refetch()} />
+          )}
+          {tramite.data.cancelable && (
+            <CancelacionPropia key={tramite.data.version} tramite={tramite.data} alCancelar={actualizar}
               alRecargar={() => void tramite.refetch()} />
           )}
         </>
