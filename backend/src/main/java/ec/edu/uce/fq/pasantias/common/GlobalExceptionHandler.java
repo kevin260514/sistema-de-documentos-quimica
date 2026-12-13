@@ -7,10 +7,18 @@ import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException;
 import ec.edu.uce.fq.pasantias.pasantia.SolicitudIncompletaException;
 import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
 import ec.edu.uce.fq.pasantias.pasantia.TransicionInvalidaException;
+import java.util.List;
+import java.util.Objects;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -19,6 +27,27 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    /**
+     * Errores de validación con el mensaje del primer campo en "detail" y la lista completa en "errores",
+     * para que el formulario explique qué corregir.
+     */
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+        MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request
+    ) {
+        List<ErrorDeCampo> errores = ex.getBindingResult().getAllErrors().stream()
+            .map(error -> new ErrorDeCampo(
+                error instanceof FieldError campo ? campo.getField() : error.getObjectName(),
+                Objects.requireNonNullElse(error.getDefaultMessage(), "Valor no válido.")))
+            .toList();
+        ProblemDetail problema = ex.getBody();
+        problema.setDetail(errores.isEmpty() ? "Revisa los datos enviados." : errores.getFirst().mensaje());
+        problema.setProperty("errores", errores);
+        return handleExceptionInternal(ex, problema, headers, status, request);
+    }
+
+    public record ErrorDeCampo(String campo, String mensaje) {}
 
     @ExceptionHandler(TransicionInvalidaException.class)
     ProblemDetail transicionInvalida(TransicionInvalidaException ex) {

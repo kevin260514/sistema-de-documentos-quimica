@@ -47,13 +47,14 @@ export function FormularioBorrador({ tramite, alGuardar, alEditar, alRecargar }:
         <fieldset className="space-y-3">
           <legend className="font-semibold">Entidad receptora</legend>
           <p className="text-sm text-slate-600">
-            Si la entidad ya está registrada con ese RUC, se usarán sus datos registrados.
+            Usa el RUC de la entidad o, si es una persona natural sin RUC, su cédula. Si ya está registrada, se usarán sus datos registrados.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">
-              RUC
-              <input className={campo} name="ruc" defaultValue={entidad?.ruc ?? ''} inputMode="numeric"
-                pattern="[0-9]{13}" maxLength={13} title="13 dígitos" />
+              RUC o cédula
+              <input className={campo} name="identificacion" defaultValue={entidad?.identificacion ?? ''}
+                inputMode="numeric" pattern="[0-9]{10}|[0-9]{13}" maxLength={13}
+                title="RUC de 13 dígitos o cédula de 10 dígitos" />
             </label>
             <label className="block text-sm">
               Nombre
@@ -130,8 +131,8 @@ export function FormularioBorrador({ tramite, alGuardar, alEditar, alRecargar }:
 }
 
 function validar(datos: DatosBorrador): string | null {
-  if (datos.entidad && (!datos.entidad.ruc || !datos.entidad.nombre)) {
-    return 'Para registrar la entidad completa al menos el RUC y el nombre.'
+  if (datos.entidad && (!datos.entidad.identificacion || !datos.entidad.nombre)) {
+    return 'Para registrar la entidad completa al menos el RUC o la cédula y el nombre.'
   }
   if (datos.fechaInicio && datos.fechaFin && datos.fechaFin <= datos.fechaInicio) {
     return 'La fecha de fin debe ser posterior a la fecha de inicio.'
@@ -155,10 +156,10 @@ function leerFormulario(campos: FormData): DatosBorrador {
   }
 }
 
-/** La entidad se omite solo si todos sus campos están vacíos; si no, el backend exige RUC y nombre. */
+/** La entidad se omite solo si todos sus campos están vacíos; si no, el backend exige identificación y nombre. */
 function leerEntidad(texto: (nombre: string) => string | null): EntidadReceptora | null {
   const entidad = {
-    ruc: texto('ruc') ?? '',
+    identificacion: texto('identificacion') ?? '',
     nombre: texto('nombre') ?? '',
     direccion: texto('direccion'),
     contactoNombre: texto('contactoNombre'),
@@ -171,7 +172,7 @@ function leerEntidad(texto: (nombre: string) => string | null): EntidadReceptora
 
 function mensajeDeError(error: unknown): string {
   if (!(error instanceof ApiError)) return 'No pudimos guardar el borrador. Inténtalo de nuevo.'
-  if (error.status === 400) return 'Revisa los datos del formulario.'
-  if (error.status === 409 || error.status === 404) return error.message
+  // 400, 404 y 409 traen en "detail" un mensaje pensado para el estudiante.
+  if ([400, 404, 409].includes(error.status)) return error.message
   return 'No pudimos guardar el borrador. Inténtalo de nuevo.'
 }

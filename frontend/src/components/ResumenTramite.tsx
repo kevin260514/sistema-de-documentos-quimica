@@ -5,7 +5,7 @@ import { formatoFecha, formatoFechaHora } from './formato'
 export function ResumenTramite({ tramite }: { tramite: DetalleTramite }) {
   const filas: [string, string | number | null][] = [
     ['Entidad receptora', tramite.entidad?.nombre ?? null],
-    ['RUC', tramite.entidad?.ruc ?? null],
+    ['RUC o cédula', tramite.entidad?.identificacion ?? null],
     ['Contacto de la entidad', [tramite.entidad?.contactoNombre, tramite.entidad?.contactoCorreo,
       tramite.entidad?.contactoTelefono].filter(Boolean).join(' · ') || null],
     ['Tutor empresarial', tramite.tutorEmpresarial],
