@@ -63,8 +63,8 @@ public class GenerarAval {
         AtomicReference<String> pdfEscrito = new AtomicReference<>();
         try {
             transaccion.executeWithoutResult(estado -> {
-                gestion.bloquear(tramite, version, Set.of(EstadoPasantia.EVIDENCIAS_APROBADAS),
-                    Motivo.AVAL_NO_GENERABLE);
+                EstadoPasantia origen = gestion.bloquear(tramite, version,
+                    Set.of(EstadoPasantia.EVIDENCIAS_APROBADAS), Motivo.AVAL_NO_GENERABLE);
                 LocalDate hoy = LocalDate.now(reloj.withZone(ZONA_FACULTAD));
                 NumeroAval numero = numeracion.siguiente(hoy.getYear());
                 byte[] pdf = PdfDeTexto.generar(
@@ -72,7 +72,7 @@ public class GenerarAval {
                 ArchivoGuardado archivo = almacen.guardarPdf(tramite, new ByteArrayInputStream(pdf));
                 pdfEscrito.set(archivo.ruta());
                 registrar(secretario, tramite, numero, archivo);
-                gestion.pasarA(tramite, EstadoPasantia.AVAL_PENDIENTE_FIRMA);
+                gestion.pasarA(tramite, origen, EstadoPasantia.AVAL_PENDIENTE_FIRMA);
                 auditoria.registrar(secretario, RolOperativo.SECRETARIO, Accion.GENERAR_AVAL, tramite);
             });
         } catch (RuntimeException error) {

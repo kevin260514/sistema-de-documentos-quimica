@@ -3,6 +3,7 @@ package ec.edu.uce.fq.pasantias.pasantia;
 import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException.Motivo;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -16,9 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class GestionTramite {
 
     private final JdbcClient jdbc;
+    private final ApplicationEventPublisher eventos;
 
-    public GestionTramite(JdbcClient jdbc) {
+    public GestionTramite(JdbcClient jdbc, ApplicationEventPublisher eventos) {
         this.jdbc = jdbc;
+        this.eventos = eventos;
     }
 
     /**
@@ -43,9 +46,12 @@ public class GestionTramite {
         return actual.estado();
     }
 
-    /** Aplica una transición ya validada; el trámite debe estar bloqueado por {@link #bloquear}. */
+    /**
+     * Aplica una transición ya validada y publica {@link TransicionTramite}; el trámite debe estar bloqueado por
+     * {@link #bloquear}.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void pasarA(UUID tramite, EstadoPasantia destino) {
+    public void pasarA(UUID tramite, EstadoPasantia origen, EstadoPasantia destino) {
         jdbc.sql("""
                 UPDATE pasantia
                 SET estado = :destino, version = version + 1, actualizado_en = now()
@@ -54,6 +60,7 @@ public class GestionTramite {
             .param("destino", destino.name())
             .param("tramite", tramite)
             .update();
+        eventos.publishEvent(new TransicionTramite(tramite, origen, destino));
     }
 
     private record EstadoYVersion(EstadoPasantia estado, long version) {}

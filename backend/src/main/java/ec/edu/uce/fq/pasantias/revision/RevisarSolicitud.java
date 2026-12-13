@@ -46,11 +46,10 @@ public class RevisarSolicitud {
         if (decision.exigeComentario() && texto == null) {
             throw new IllegalArgumentException("Una observación necesita un comentario.");
         }
-        Etapa etapa = gestion.bloquear(tramite, version, EN_REVISION, Motivo.SOLICITUD_YA_REVISADA)
-            .etapaEnRevision()
-            .orElseThrow();
+        EstadoPasantia origen = gestion.bloquear(tramite, version, EN_REVISION, Motivo.SOLICITUD_YA_REVISADA);
+        Etapa etapa = origen.etapaEnRevision().orElseThrow();
         registrarRevision(revisor, tramite, etapa, decision, texto);
-        gestion.pasarA(tramite, decision.destino(etapa));
+        gestion.pasarA(tramite, origen, decision.destino(etapa));
         auditoria.registrar(revisor, RolOperativo.SECRETARIO, decision.accion(etapa), tramite);
         return expedientes.buscar(tramite);
     }

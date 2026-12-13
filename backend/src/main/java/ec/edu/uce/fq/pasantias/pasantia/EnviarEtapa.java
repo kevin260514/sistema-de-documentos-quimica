@@ -4,6 +4,7 @@ import ec.edu.uce.fq.pasantias.domain.workflow.RolOperativo;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites.Accion;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,14 +21,17 @@ public class EnviarEtapa {
     private final RequisitosEnvio requisitos;
     private final AuditoriaTramites auditoria;
     private final ConsultaDetalleTramite consulta;
+    private final ApplicationEventPublisher eventos;
 
     public EnviarEtapa(JdbcClient jdbc, BloqueoTramiteEditable bloqueo, RequisitosEnvio requisitos,
-                       AuditoriaTramites auditoria, ConsultaDetalleTramite consulta) {
+                       AuditoriaTramites auditoria, ConsultaDetalleTramite consulta,
+                       ApplicationEventPublisher eventos) {
         this.jdbc = jdbc;
         this.bloqueo = bloqueo;
         this.requisitos = requisitos;
         this.auditoria = auditoria;
         this.consulta = consulta;
+        this.eventos = eventos;
     }
 
     @Transactional
@@ -48,6 +52,7 @@ public class EnviarEtapa {
             .param("tramite", tramite)
             .update();
         auditoria.registrar(usuario, RolOperativo.ESTUDIANTE, accion(etapa, origen == etapa.observada()), tramite);
+        eventos.publishEvent(new TransicionTramite(tramite, origen, etapa.enviada()));
         return consulta.buscar(usuario, tramite).orElseThrow();
     }
 

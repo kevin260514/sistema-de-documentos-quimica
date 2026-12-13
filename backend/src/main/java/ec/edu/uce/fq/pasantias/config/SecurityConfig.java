@@ -72,6 +72,9 @@ public class SecurityConfig {
             accesoOperativo("SECRETARIO", authApiEnabled, passwordChangeManager);
         AuthorizationManager<RequestAuthorizationContext> accesoSubdecano =
             accesoOperativo("SUBDECANO", authApiEnabled, passwordChangeManager);
+        // Avisos propios: cualquier cuenta con sesión y la contraseña temporal ya cambiada.
+        AuthorizationManager<RequestAuthorizationContext> accesoCuenta = AuthorizationManagers.allOf(
+            (authentication, context) -> new AuthorizationDecision(authApiEnabled), passwordChangeManager);
 
         http
             .cors(cors -> cors.configurationSource(authHttpSecurity.corsSource()))
@@ -141,6 +144,8 @@ public class SecurityConfig {
                 .access(accesoSecretario)
                 .requestMatchers("/api/subdecano/**")
                 .access(accesoSubdecano)
+                .requestMatchers("/api/notificaciones", "/api/notificaciones/**")
+                .access(accesoCuenta)
                 .anyRequest()
                 .access(passwordChangeManager)
             )
