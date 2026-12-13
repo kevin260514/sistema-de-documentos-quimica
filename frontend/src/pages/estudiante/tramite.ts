@@ -1,4 +1,5 @@
 import { api } from '../../api/client'
+import { descargarArchivo } from '../../api/descargas'
 import type { Etapa, EstadoPasantia } from '../../types'
 
 export interface EntidadReceptora {
@@ -53,6 +54,10 @@ export function enviarEtapa(id: string, etapa: Etapa, version: number) {
   return api.post<DetalleTramite>(`/pasantias/mias/${encodeURIComponent(id)}/${RUTA_ENVIO[etapa]}`, { version })
 }
 
+export function descargarAvalFirmado(id: string) {
+  return descargarArchivo(`/pasantias/mias/${encodeURIComponent(id)}/aval/archivo`, 'aval-firmado.pdf')
+}
+
 /** Estados en que el trámite aún no llega a la etapa de evidencias. */
 const ESTADOS_DE_SOLICITUD: readonly string[] = ['BORRADOR', 'ENVIADA', 'OBSERVADA']
 
@@ -65,6 +70,7 @@ const ACCIONES: Partial<Record<EstadoPasantia, string>> = {
   OBSERVADA: 'Corregir y reenviar',
   APROBADA: 'Subir evidencias',
   EVIDENCIAS_OBSERVADAS: 'Corregir evidencias',
+  FINALIZADA: 'Descargar aval',
 }
 
 /** Texto del enlace al trámite según lo que el estudiante puede hacer en él. */

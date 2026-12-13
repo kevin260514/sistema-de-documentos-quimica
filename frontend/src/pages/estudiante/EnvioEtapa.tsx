@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { ApiError } from '../../api/client'
-import { boton } from '../../components/estilos'
+import { AccionConfirmada } from '../../components/AccionConfirmada'
 import type { Etapa } from '../../types'
 import { enviarEtapa, type DetalleTramite } from './tramite'
 
@@ -17,7 +16,9 @@ interface Textos {
 function textos(etapa: Etapa, reenvio: boolean): Textos {
   const verbo = reenvio ? 'reenviar' : 'enviar'
   const Verbo = reenvio ? 'Reenviar' : 'Enviar'
-  const comunes = { pregunta: `¿${Verbo} ahora?`, confirmar: `Sí, ${verbo}`, enCurso: reenvio ? 'Reenviando…' : 'Enviando…' }
+  const comunes = {
+    pregunta: `¿${Verbo} ahora?`, confirmar: `Sí, ${verbo}`, enCurso: reenvio ? 'Reenviando…' : 'Enviando…',
+  }
   return etapa === 'EVIDENCIAS'
     ? {
       ...comunes,
@@ -42,13 +43,11 @@ interface Props {
 
 /** Muestra lo que falta según el servidor y envía la etapa con la versión que el estudiante está viendo. */
 export function EnvioEtapa({ tramite, etapa, alEnviar, alRecargar }: Props) {
-  const [confirmando, setConfirmando] = useState(false)
   const envio = useMutation({
     mutationFn: () => enviarEtapa(tramite.id, etapa, tramite.version),
     onSuccess: alEnviar,
     // 409 y 422 significan que los datos del servidor cambiaron: se recargan para mostrar el estado real.
     onError: (error) => {
-      setConfirmando(false)
       if (error instanceof ApiError && (error.status === 409 || error.status === 422)) alRecargar()
     },
   })
@@ -74,25 +73,9 @@ export function EnvioEtapa({ tramite, etapa, alEnviar, alRecargar }: Props) {
           {envio.error instanceof ApiError ? envio.error.message : 'No pudimos enviar. Inténtalo de nuevo.'}
         </p>
       )}
-      {confirmando
-        ? (
-          <div className="space-y-2">
-            <p className="text-sm">{texto.aviso} {texto.pregunta}</p>
-            <div className="flex gap-2">
-              <button type="button" className={boton} disabled={envio.isPending} onClick={() => envio.mutate()}>
-                {envio.isPending ? texto.enCurso : texto.confirmar}
-              </button>
-              <button type="button" className={boton} disabled={envio.isPending} onClick={() => setConfirmando(false)}>
-                Cancelar
-              </button>
-            </div>
-          </div>
-        )
-        : (
-          <button type="button" className={boton} disabled={faltantes.length > 0} onClick={() => setConfirmando(true)}>
-            {texto.titulo}
-          </button>
-        )}
+      <AccionConfirmada etiqueta={texto.titulo} pregunta={`${texto.aviso} ${texto.pregunta}`}
+        confirmar={texto.confirmar} enCurso={texto.enCurso} ejecutando={envio.isPending} deshabilitada={faltantes.length > 0}
+        alConfirmar={() => envio.mutate()} />
     </section>
   )
 }
