@@ -8,15 +8,15 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Única comprobación de que un trámite es un borrador del estudiante (RN3) antes de modificarlo:
- * la usan la edición, la carga de documentos y el envío.
+ * Única comprobación de que el estudiante puede modificar su trámite (RN3 y
+ * {@link EstadoPasantia#admiteCambiosDelEstudiante()}): la usan la edición, la carga de documentos y el envío.
  */
 @Component
-public class BloqueoBorrador {
+public class BloqueoTramiteEditable {
 
     private final JdbcClient jdbc;
 
-    public BloqueoBorrador(JdbcClient jdbc) {
+    public BloqueoTramiteEditable(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
@@ -26,12 +26,14 @@ public class BloqueoBorrador {
     }
 
     /**
-     * Bloquea la fila hasta el fin de la transacción y valida propiedad, estado BORRADOR y, si se indica,
-     * la versión que vio el cliente.
+     * Bloquea la fila hasta el fin de la transacción y valida propiedad, estado y, si se indica, la versión
+     * que vio el cliente. Devuelve el estado bloqueado.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void bloquear(UUID usuario, UUID tramite, Long versionEsperada) {
-        validar(leer(usuario, tramite, true), versionEsperada);
+    public EstadoPasantia bloquear(UUID usuario, UUID tramite, Long versionEsperada) {
+        EstadoYVersion actual = leer(usuario, tramite, true);
+        validar(actual, versionEsperada);
+        return actual.estado();
     }
 
     private EstadoYVersion leer(UUID usuario, UUID tramite, boolean bloquear) {
@@ -43,13 +45,14 @@ public class BloqueoBorrador {
                 """ + (bloquear ? "FOR UPDATE OF p" : ""))
             .param("tramite", tramite)
             .param("usuario", usuario)
-            .query((rs, fila) -> new EstadoYVersion(EstadoPasantia.valueOf(rs.getString("estado")), rs.getLong("version")))
+            .query((rs, fila) ->
+                new EstadoYVersion(EstadoPasantia.valueOf(rs.getString("estado")), rs.getLong("version")))
             .optional()
             .orElseThrow(TramiteNoEncontradoException::new);
     }
 
     private static void validar(EstadoYVersion actual, Long versionEsperada) {
-        if (actual.estado() != EstadoPasantia.BORRADOR) {
+        if (!actual.estado().admiteCambiosDelEstudiante()) {
             throw new EdicionRechazadaException(Motivo.TRAMITE_NO_EDITABLE);
         }
         if (versionEsperada != null && versionEsperada != actual.version()) {

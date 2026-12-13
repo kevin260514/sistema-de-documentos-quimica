@@ -165,6 +165,15 @@ class DocumentosTramiteApiIntegrationTest extends JpaIntegrationTestSupport {
             .andExpect(jsonPath("$.codigo").value("TRAMITE_NO_EDITABLE"));
     }
 
+    @Test
+    void unTramiteObservadoAceptaDocumentosCorregidos() throws Exception {
+        escenario.marcarObservado(borrador, escenario.nuevaCuenta("SECRETARIO"), "Sube la carta firmada.");
+
+        subir("CARTA_ACEPTACION", pdf("carta-firmada.pdf", OTRO_PDF), token)
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.version").value(2));
+    }
+
     private ResultActions subir(String tipo, MockMultipartFile archivo, String accessToken) throws Exception {
         return mvc.perform(multipart(DOCUMENTOS + "/{tipo}", borrador, tipo).file(archivo).secure(true)
             .header(HttpHeaders.AUTHORIZATION, bearer(accessToken)));

@@ -21,3 +21,7 @@ Para probar el flujo en un entorno local de desarrollo, activa la API de autenti
 ## Envío a Secretaría
 
 `POST /api/pasantias/mias/{id}/envio` con `{ "version": n }` envía el borrador completo (T01). Responde `422` con `faltantes` si falta algún dato o documento obligatorio, y `409` si el trámite ya no es borrador o la versión está desactualizada. El detalle del trámite incluye `faltantesParaEnviar` y `enviadaEn`. El contrato completo está en [SPEC-011](../specifications/SPEC-011-enviar-solicitud.md).
+
+## Reenvío tras una observación
+
+Un trámite `OBSERVADA` vuelve a admitir cambios de datos y documentos, y se reenvía con el mismo `POST /api/pasantias/mias/{id}/envio` (T04). El detalle incluye `observacion`, el comentario vigente de Secretaría. Ver [SPEC-014](../specifications/SPEC-014-reenvio-tras-observacion.md).

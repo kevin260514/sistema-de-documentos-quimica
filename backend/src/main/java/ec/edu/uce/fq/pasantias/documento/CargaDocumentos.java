@@ -5,7 +5,7 @@ import ec.edu.uce.fq.pasantias.documento.AlmacenDocumentos.ArchivoGuardado;
 import ec.edu.uce.fq.pasantias.domain.workflow.RolOperativo;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites.Accion;
-import ec.edu.uce.fq.pasantias.pasantia.BloqueoBorrador;
+import ec.edu.uce.fq.pasantias.pasantia.BloqueoTramiteEditable;
 import java.io.InputStream;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -26,12 +26,12 @@ public class CargaDocumentos {
     private final JdbcClient jdbc;
     private final AlmacenDocumentos almacen;
     private final AuditoriaTramites auditoria;
-    private final BloqueoBorrador bloqueo;
+    private final BloqueoTramiteEditable bloqueo;
     private final TransactionTemplate transaccion;
     private final int maximoMb;
 
     public CargaDocumentos(JdbcClient jdbc, AlmacenDocumentos almacen, AuditoriaTramites auditoria,
-                           BloqueoBorrador bloqueo, PlatformTransactionManager transacciones,
+                           BloqueoTramiteEditable bloqueo, PlatformTransactionManager transacciones,
                            AppProperties propiedades) {
         this.jdbc = jdbc;
         this.almacen = almacen;

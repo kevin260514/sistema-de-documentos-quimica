@@ -48,7 +48,16 @@ export function TramitePage() {
               {tramite.data.periodo} · <span className="font-semibold">{nombreEstado(tramite.data.estado)}</span>
             </p>
           </header>
-          {guardado && <p role="status" className="text-sm text-green-700">Borrador guardado.</p>}
+          {tramite.data.observacion && (
+            <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm">
+              <p className="font-semibold">Observación de Secretaría</p>
+              <p className="mt-1 whitespace-pre-wrap text-slate-800">{tramite.data.observacion}</p>
+              {tramite.data.editable && (
+                <p className="mt-2 text-slate-700">Corrige lo indicado y vuelve a enviar la solicitud.</p>
+              )}
+            </div>
+          )}
+          {guardado && <p role="status" className="text-sm text-green-700">Cambios guardados.</p>}
           {tramite.data.editable
             ? (
               <FormularioBorrador key={tramite.data.version} tramite={tramite.data} alGuardar={actualizar}

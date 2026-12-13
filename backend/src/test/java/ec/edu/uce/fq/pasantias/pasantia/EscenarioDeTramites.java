@@ -89,6 +89,18 @@ public final class EscenarioDeTramites {
         jdbc.update("update pasantia set estado = 'ENVIADA', enviada_en = now() where id = ?", tramite);
     }
 
+    /** Deja el trámite como si Secretaría lo hubiera observado (T03) un día después de enviarlo. */
+    public void marcarObservado(UUID tramite, UUID revisor, String comentario) {
+        completarBorrador(tramite);
+        jdbc.update("""
+            update pasantia set estado = 'OBSERVADA', enviada_en = now() - interval '1 day' where id = ?
+            """, tramite);
+        jdbc.update("""
+            insert into revision (id, pasantia_id, etapa, revisor_id, decision, comentario)
+            values (gen_random_uuid(), ?, 'SOLICITUD', ?, 'OBSERVADO', ?)
+            """, tramite, revisor, comentario);
+    }
+
     public void desactivarPeriodo() {
         jdbc.update("update periodo_academico set activo = false where id = ?", periodo);
     }

@@ -17,17 +17,7 @@ public class ConsultaMisTramites {
     public Pagina listar(UUID usuario, int pagina, int tamano) {
         var resultados = jdbc.sql("""
                 SELECT p.id, pa.nombre AS periodo, e.nombre AS entidad, p.estado, p.actualizado_en,
-                       (
-                           SELECT r.comentario
-                           FROM revision r
-                           WHERE r.pasantia_id = p.id AND r.decision = 'OBSERVADO'
-                             AND r.etapa = CASE p.estado
-                                 WHEN 'OBSERVADA' THEN 'SOLICITUD'
-                                 WHEN 'EVIDENCIAS_OBSERVADAS' THEN 'EVIDENCIAS'
-                             END
-                           ORDER BY r.fecha DESC, r.id DESC
-                           LIMIT 1
-                       ) AS observacion
+                       %s AS observacion
                 FROM pasantia p
                 JOIN estudiante s ON s.id = p.estudiante_id
                 JOIN periodo_academico pa ON pa.id = p.periodo_id
@@ -35,7 +25,7 @@ public class ConsultaMisTramites {
                 WHERE s.usuario_id = :usuario
                 ORDER BY p.creado_en DESC, p.id DESC
                 LIMIT :limite OFFSET :offset
-                """)
+                """.formatted(ObservacionVigente.SUBCONSULTA))
             .param("usuario", usuario)
             .param("limite", tamano + 1)
             .param("offset", (long) pagina * tamano)

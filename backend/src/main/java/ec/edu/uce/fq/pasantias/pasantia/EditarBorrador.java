@@ -3,22 +3,26 @@ package ec.edu.uce.fq.pasantias.pasantia;
 import ec.edu.uce.fq.pasantias.domain.workflow.RolOperativo;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites.Accion;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Guarda los datos del borrador de su dueño, rechazando versiones desactualizadas (SPEC-009). */
+/**
+ * Guarda los datos del trámite editable de su dueño, rechazando versiones desactualizadas (SPEC-009). Un borrador
+ * admite datos incompletos; un trámite observado debe conservar los obligatorios (SPEC-014).
+ */
 @Service
 public class EditarBorrador {
 
     private final JdbcClient jdbc;
-    private final BloqueoBorrador bloqueo;
+    private final BloqueoTramiteEditable bloqueo;
     private final ConsultaDetalleTramite consulta;
     private final AuditoriaTramites auditoria;
 
-    public EditarBorrador(JdbcClient jdbc, BloqueoBorrador bloqueo, ConsultaDetalleTramite consulta,
+    public EditarBorrador(JdbcClient jdbc, BloqueoTramiteEditable bloqueo, ConsultaDetalleTramite consulta,
                           AuditoriaTramites auditoria) {
         this.jdbc = jdbc;
         this.bloqueo = bloqueo;
@@ -28,7 +32,8 @@ public class EditarBorrador {
 
     @Transactional
     public DetalleTramite ejecutar(UUID usuario, UUID tramite, long version, DatosBorrador datos) {
-        bloqueo.bloquear(usuario, tramite, version);
+        EstadoPasantia estado = bloqueo.bloquear(usuario, tramite, version);
+        exigirDatosObligatorios(estado, datos);
         BorradorGuardado actual = leerDatos(tramite);
 
         UUID entidad = datos.entidad() == null ? null : registrarEntidad(datos.entidad());
@@ -37,6 +42,16 @@ public class EditarBorrador {
             auditoria.registrar(usuario, RolOperativo.ESTUDIANTE, Accion.EDITAR_BORRADOR, tramite);
         }
         return consulta.buscar(usuario, tramite).orElseThrow();
+    }
+
+    private static void exigirDatosObligatorios(EstadoPasantia estado, DatosBorrador datos) {
+        if (estado == EstadoPasantia.BORRADOR) {
+            return;
+        }
+        List<String> faltantes = RequisitosEnvio.datosFaltantes(datos);
+        if (!faltantes.isEmpty()) {
+            throw SolicitudIncompletaException.alCorregir(faltantes);
+        }
     }
 
     private BorradorGuardado leerDatos(UUID tramite) {

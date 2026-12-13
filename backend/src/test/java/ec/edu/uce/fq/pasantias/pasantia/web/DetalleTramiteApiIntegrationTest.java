@@ -173,6 +173,25 @@ class DetalleTramiteApiIntegrationTest extends JpaIntegrationTestSupport {
             .andExpect(jsonPath("$.codigo").value("TRAMITE_NO_EDITABLE"));
     }
 
+    @Test
+    void corrigeYReenviaUnTramiteObservado() throws Exception {
+        escenario.marcarObservado(borrador, escenario.nuevaCuenta("SECRETARIO"), "Falta la firma del tutor.");
+
+        mvc.perform(get(TRAMITE, borrador).secure(true).header(HttpHeaders.AUTHORIZATION, bearer(token)))
+            .andExpect(jsonPath("$.estado").value("OBSERVADA"))
+            .andExpect(jsonPath("$.editable").value(true))
+            .andExpect(jsonPath("$.observacion").value("Falta la firma del tutor."));
+        guardar(borrador, token, "{\"version\": 0}")
+            .andExpect(status().is(422))
+            .andExpect(jsonPath("$.faltantes.length()").value(5))
+            .andExpect(jsonPath("$.faltantes[0]").value("Entidad receptora"));
+
+        enviar("{\"version\": 0}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.estado").value("ENVIADA"))
+            .andExpect(jsonPath("$.observacion").value(nullValue()));
+    }
+
     private ResultActions enviar(String cuerpo) throws Exception {
         return mvc.perform(post(TRAMITE + "/envio", borrador).secure(true)
             .header(HttpHeaders.AUTHORIZATION, bearer(token))

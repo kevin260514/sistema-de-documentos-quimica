@@ -38,13 +38,13 @@ public class ConsultaDetalleTramite {
                 SELECT p.id, p.estado, p.version, pa.nombre AS periodo, p.entidad_id,
                        e.identificacion, e.nombre, e.direccion, e.contacto_nombre, e.contacto_correo, e.contacto_telefono,
                        p.tutor_empresarial, p.tutor_academico, p.fecha_inicio, p.fecha_fin, p.horas,
-                       p.enviada_en, p.actualizado_en
+                       p.enviada_en, p.actualizado_en, %s AS observacion
                 FROM pasantia p
                 JOIN estudiante s ON s.id = p.estudiante_id
                 JOIN periodo_academico pa ON pa.id = p.periodo_id
                 LEFT JOIN entidad_receptora e ON e.id = p.entidad_id
                 WHERE p.id = :tramite AND\s
-                """ + condicion)
+                """.formatted(ObservacionVigente.SUBCONSULTA) + condicion)
             .param("tramite", tramite)
             .params(parametros)
             .query((rs, fila) -> leer(rs))
@@ -59,7 +59,7 @@ public class ConsultaDetalleTramite {
         return new DetalleTramite(
             rs.getObject("id", UUID.class),
             estado,
-            EstadoPasantia.valueOf(estado) == EstadoPasantia.BORRADOR,
+            EstadoPasantia.valueOf(estado).admiteCambiosDelEstudiante(),
             rs.getLong("version"),
             rs.getString("periodo"),
             leerEntidad(rs),
@@ -70,6 +70,7 @@ public class ConsultaDetalleTramite {
             rs.getObject("horas", Integer.class),
             rs.getObject("enviada_en", OffsetDateTime.class),
             rs.getObject("actualizado_en", OffsetDateTime.class),
+            rs.getString("observacion"),
             List.of());
     }
 

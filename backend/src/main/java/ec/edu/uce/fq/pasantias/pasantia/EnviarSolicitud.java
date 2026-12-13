@@ -8,17 +8,20 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Transición T01: el estudiante envía su borrador completo a Secretaría (SPEC-011). */
+/**
+ * Transiciones T01 (envío del borrador, SPEC-011) y T04 (reenvío tras una observación, SPEC-014):
+ * mismas guardas, distinta acción auditada.
+ */
 @Service
 public class EnviarSolicitud {
 
     private final JdbcClient jdbc;
-    private final BloqueoBorrador bloqueo;
+    private final BloqueoTramiteEditable bloqueo;
     private final RequisitosEnvio requisitos;
     private final AuditoriaTramites auditoria;
     private final ConsultaDetalleTramite consulta;
 
-    public EnviarSolicitud(JdbcClient jdbc, BloqueoBorrador bloqueo, RequisitosEnvio requisitos,
+    public EnviarSolicitud(JdbcClient jdbc, BloqueoTramiteEditable bloqueo, RequisitosEnvio requisitos,
                            AuditoriaTramites auditoria, ConsultaDetalleTramite consulta) {
         this.jdbc = jdbc;
         this.bloqueo = bloqueo;
@@ -29,7 +32,8 @@ public class EnviarSolicitud {
 
     @Transactional
     public DetalleTramite ejecutar(UUID usuario, UUID tramite, long version) {
-        bloqueo.bloquear(usuario, tramite, version);
+        EstadoPasantia origen = bloqueo.bloquear(usuario, tramite, version);
+        origen.validarTransicion(EstadoPasantia.ENVIADA);
         List<String> faltantes = requisitos.faltantes(tramite);
         if (!faltantes.isEmpty()) {
             throw new SolicitudIncompletaException(faltantes);
@@ -41,7 +45,8 @@ public class EnviarSolicitud {
                 """)
             .param("tramite", tramite)
             .update();
-        auditoria.registrar(usuario, RolOperativo.ESTUDIANTE, Accion.ENVIAR_SOLICITUD, tramite);
+        Accion accion = origen == EstadoPasantia.OBSERVADA ? Accion.REENVIAR_SOLICITUD : Accion.ENVIAR_SOLICITUD;
+        auditoria.registrar(usuario, RolOperativo.ESTUDIANTE, accion, tramite);
         return consulta.buscar(usuario, tramite).orElseThrow();
     }
 }
