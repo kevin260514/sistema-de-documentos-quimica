@@ -103,9 +103,12 @@ class AvalApiIntegrationTest extends JpaIntegrationTestSupport {
         como(tokenSubdecano, get(SUBDECANO + "/tramites/{id}", tramite))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.tramite.version").value(1));
-        como(tokenSubdecano, multipart(SUBDECANO + "/tramites/{id}/aval/firma", tramite)
+        // El builder multipart no es un MockHttpServletRequestBuilder: se arma aquí con la sesión del Subdecanato.
+        mvc.perform(multipart(SUBDECANO + "/tramites/{id}/aval/firma", tramite)
                 .file(new MockMultipartFile("archivo", "aval-firmado.pdf", "application/pdf", ESCANEO))
-                .param("version", "1"))
+                .param("version", "1")
+                .secure(true)
+                .header(HttpHeaders.AUTHORIZATION, bearer(tokenSubdecano)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.tramite.estado").value("FINALIZADA"))
             .andExpect(jsonPath("$.avales[0].estado").value("FIRMADO"));
