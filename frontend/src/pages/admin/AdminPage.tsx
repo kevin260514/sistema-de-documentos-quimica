@@ -3,9 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
 import type { Rol } from '../../types'
+import { boton } from '../../components/estilos'
+import { CarrerasAdmin } from './CarrerasAdmin'
+import { FichaEstudianteAdmin } from './FichaEstudianteAdmin'
 import { FormularioAltaUsuario } from './FormularioAltaUsuario'
 import { FormularioRestablecimiento } from './FormularioRestablecimiento'
 import { HistorialCuenta } from './HistorialCuenta'
+import { PeriodosAdmin } from './PeriodosAdmin'
 
 interface ResumenUsuario {
   id: string
@@ -39,11 +43,34 @@ interface DetalleUsuario {
   debeCambiarPassword: boolean
 }
 
-const boton = 'rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50'
+const secciones = [
+  { clave: 'usuarios', etiqueta: 'Usuarios' },
+  { clave: 'carreras', etiqueta: 'Carreras' },
+  { clave: 'periodos', etiqueta: 'Períodos' },
+] as const
+
+type Seccion = (typeof secciones)[number]['clave']
 
 export function AdminPage() {
   const { usuario } = useAuth()
-  return usuario ? <ConsultaUsuarios key={usuario.usuarioId} administradorId={usuario.usuarioId} /> : null
+  const [seccion, setSeccion] = useState<Seccion>('usuarios')
+  if (!usuario) return null
+  return (
+    <div className="space-y-6">
+      <nav aria-label="Secciones de administración" className="flex gap-2 border-b border-slate-200 pb-2">
+        {secciones.map(({ clave, etiqueta }) => (
+          <button key={clave} type="button" aria-current={seccion === clave ? 'page' : undefined}
+            className={`${boton} ${seccion === clave ? 'bg-slate-900 text-white hover:bg-slate-800' : ''}`}
+            onClick={() => setSeccion(clave)}>
+            {etiqueta}
+          </button>
+        ))}
+      </nav>
+      {seccion === 'usuarios' && <ConsultaUsuarios key={usuario.usuarioId} administradorId={usuario.usuarioId} />}
+      {seccion === 'carreras' && <CarrerasAdmin />}
+      {seccion === 'periodos' && <PeriodosAdmin />}
+    </div>
+  )
 }
 
 function ConsultaUsuarios({ administradorId }: { administradorId: string }) {
@@ -289,6 +316,7 @@ function DetalleCuenta({ administradorId, id, alCerrar }: { administradorId: str
             )}
           </div>
           {!operativa && <p className="text-sm text-slate-600">El estado, los roles y la contraseña de esta cuenta administradora están protegidos.</p>}
+          {detalle.data.roles.includes('ESTUDIANTE') && <FichaEstudianteAdmin usuarioId={id} />}
         </>
       )}
       {verHistorial && <HistorialCuenta administradorId={administradorId} id={id} />}

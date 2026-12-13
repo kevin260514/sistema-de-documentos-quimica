@@ -1,4 +1,4 @@
-# Crea datos ficticios de demo: carrera, periodo activo, una cuenta de estudiante y una de Secretaria.
+# Crea datos ficticios de demo: carrera, periodo activo y cuentas de estudiante, Secretaria y administrador.
 # Ejecutalo con el backend ya arrancado (Flyway crea las tablas al arrancar). Puede repetirse sin duplicar.
 # Uso, desde la raiz del proyecto:
 #   powershell -ExecutionPolicy Bypass -File scripts\demo-datos.ps1
@@ -17,11 +17,14 @@ INSERT INTO usuario (id, cedula, nombres, apellidos, correo, password_hash, debe
   ('00000000-0000-4000-8000-000000000011', '0000000011', 'Estudiante', 'Demo', 'estudiante.demo@example.com',
    crypt('PasantiasDemo-2026!', gen_salt('bf', 12)), false),
   ('00000000-0000-4000-8000-000000000021', '0000000021', 'Secretaria', 'Demo', 'secretaria.demo@example.com',
+   crypt('PasantiasDemo-2026!', gen_salt('bf', 12)), false),
+  ('00000000-0000-4000-8000-000000000031', '0000000031', 'Admin', 'Demo', 'admin.demo@example.com',
    crypt('PasantiasDemo-2026!', gen_salt('bf', 12)), false)
 ON CONFLICT DO NOTHING;
 INSERT INTO usuario_rol (usuario_id, rol) VALUES
   ('00000000-0000-4000-8000-000000000011', 'ESTUDIANTE'),
-  ('00000000-0000-4000-8000-000000000021', 'SECRETARIO')
+  ('00000000-0000-4000-8000-000000000021', 'SECRETARIO'),
+  ('00000000-0000-4000-8000-000000000031', 'ADMIN')
 ON CONFLICT DO NOTHING;
 INSERT INTO estudiante (id, usuario_id, carrera_id, nivel)
 VALUES ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000011',
@@ -31,4 +34,4 @@ COMMIT;
 '@
 $sql | docker exec -i pasantias-demo psql -U postgres -d pasantias -v ON_ERROR_STOP=1
 if ($LASTEXITCODE -ne 0) { throw 'No se pudieron crear los datos. Arranca primero el backend (demo-backend.ps1).' }
-Write-Host 'Listo. Entra en http://localhost:5173 con estudiante.demo@example.com o secretaria.demo@example.com (PasantiasDemo-2026!).'
+Write-Host 'Listo. Entra en http://localhost:5173 con estudiante.demo, secretaria.demo o admin.demo @example.com (PasantiasDemo-2026!).'
