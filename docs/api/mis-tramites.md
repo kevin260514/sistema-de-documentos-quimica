@@ -25,3 +25,7 @@ Para probar el flujo en un entorno local de desarrollo, activa la API de autenti
 ## Reenvío tras una observación
 
 Un trámite `OBSERVADA` vuelve a admitir cambios de datos y documentos, y se reenvía con el mismo `POST /api/pasantias/mias/{id}/envio` (T04). El detalle incluye `observacion`, el comentario vigente de Secretaría. Ver [SPEC-014](../specifications/SPEC-014-reenvio-tras-observacion.md).
+
+## Evidencias
+
+Con la solicitud `APROBADA`, el estudiante sube las evidencias y las envía con `POST /api/pasantias/mias/{id}/evidencias/envio` (T06 y, tras una observación, T10). Los datos y documentos de la solicitud quedan cerrados. `GET /api/pasantias/mias/{id}/documentos?etapa=EVIDENCIAS` lista los requisitos de evidencias, y el detalle incluye `etapaEditable` (`SOLICITUD`, `EVIDENCIAS` o `null`). Ver [SPEC-015](../specifications/SPEC-015-evidencias.md).
