@@ -6,8 +6,13 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Vista del trámite para su dueño. {@code version} se devuelve al guardar o enviar para detectar cambios
- * concurrentes. {@code faltantesParaEnviar} solo tiene elementos mientras el trámite es un borrador incompleto.
+ * Vista del trámite para su dueño.
+ * <ul>
+ *   <li>{@code editable}: el estudiante puede cambiar datos y documentos (borrador u observado).</li>
+ *   <li>{@code version}: se devuelve al guardar o enviar para detectar cambios concurrentes.</li>
+ *   <li>{@code observacion}: comentario vigente de Secretaría si el trámite está observado.</li>
+ *   <li>{@code faltantesParaEnviar}: lo que impide enviar un trámite editable; vacío en otro caso.</li>
+ * </ul>
  */
 public record DetalleTramite(
     UUID id,
@@ -23,6 +28,7 @@ public record DetalleTramite(
     Integer horas,
     OffsetDateTime enviadaEn,
     OffsetDateTime actualizadoEn,
+    String observacion,
     List<String> faltantesParaEnviar
 ) {
     public DetalleTramite {
@@ -31,6 +37,6 @@ public record DetalleTramite(
 
     DetalleTramite conFaltantes(List<String> faltantes) {
         return new DetalleTramite(id, estado, editable, version, periodo, entidad, tutorEmpresarial, tutorAcademico,
-            fechaInicio, fechaFin, horas, enviadaEn, actualizadoEn, faltantes);
+            fechaInicio, fechaFin, horas, enviadaEn, actualizadoEn, observacion, faltantes);
     }
 }

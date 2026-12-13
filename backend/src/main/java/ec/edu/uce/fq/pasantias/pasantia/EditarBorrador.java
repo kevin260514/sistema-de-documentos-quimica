@@ -14,11 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class EditarBorrador {
 
     private final JdbcClient jdbc;
-    private final BloqueoBorrador bloqueo;
+    private final BloqueoTramiteEditable bloqueo;
     private final ConsultaDetalleTramite consulta;
     private final AuditoriaTramites auditoria;
 
-    public EditarBorrador(JdbcClient jdbc, BloqueoBorrador bloqueo, ConsultaDetalleTramite consulta,
+    public EditarBorrador(JdbcClient jdbc, BloqueoTramiteEditable bloqueo, ConsultaDetalleTramite consulta,
                           AuditoriaTramites auditoria) {
         this.jdbc = jdbc;
         this.bloqueo = bloqueo;

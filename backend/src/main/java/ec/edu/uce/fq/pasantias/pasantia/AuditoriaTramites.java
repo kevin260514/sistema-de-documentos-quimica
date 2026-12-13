@@ -11,7 +11,8 @@ import org.springframework.stereotype.Component;
 public class AuditoriaTramites {
 
     public enum Accion {
-        CREAR_BORRADOR, EDITAR_BORRADOR, SUBIR_DOCUMENTO, ENVIAR_SOLICITUD, APROBAR_SOLICITUD, OBSERVAR_SOLICITUD
+        CREAR_BORRADOR, EDITAR_BORRADOR, SUBIR_DOCUMENTO, ENVIAR_SOLICITUD, REENVIAR_SOLICITUD, APROBAR_SOLICITUD,
+        OBSERVAR_SOLICITUD
     }
 
     private final RegistroAuditoria registro;

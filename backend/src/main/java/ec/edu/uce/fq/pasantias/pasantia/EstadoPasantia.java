@@ -47,6 +47,11 @@ public enum EstadoPasantia {
         }
     }
 
+    /** Estados en que el estudiante puede modificar los datos y documentos de su solicitud (SPEC-014). */
+    public boolean admiteCambiosDelEstudiante() {
+        return this == BORRADOR || this == OBSERVADA;
+    }
+
     public boolean esFinal() {
         return siguientes().isEmpty();
     }
