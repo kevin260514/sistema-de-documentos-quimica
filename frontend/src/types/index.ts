@@ -32,3 +32,4 @@ export type EstadoPasantia =
   | 'AVAL_PENDIENTE_FIRMA'
   | 'FINALIZADA'
   | 'VENCIDA'
+  | 'CANCELADA'

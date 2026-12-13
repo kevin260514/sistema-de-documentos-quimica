@@ -1,9 +1,14 @@
 import { useMutation } from '@tanstack/react-query'
 import { ApiError } from '../../api/client'
 import { AccionConfirmada } from '../../components/AccionConfirmada'
-import type { Expediente } from '../expediente/expediente'
+import type { EstadoAval, Expediente } from '../expediente/expediente'
 import type { AlActualizar } from '../expediente/PaginaExpediente'
 import { generarAval } from './solicitudes'
+
+const DEVOLUCION: Partial<Record<EstadoAval, string>> = {
+  RECHAZADO: 'El Subdecanato rechazó',
+  ANULADO: 'Secretaría anuló',
+}
 
 interface Props {
   expediente: Expediente
@@ -20,16 +25,16 @@ export function GeneracionAval({ expediente, alGenerar, alRecargar }: Props) {
       if (error instanceof ApiError && error.status === 409) alRecargar()
     },
   })
-  // Los avales vienen del más reciente al más antiguo: si el último fue rechazado, este es un reintento.
+  // Los avales vienen del más reciente al más antiguo: si el último se devolvió, este es un reintento.
   const ultimo = expediente.avales[0]
-  const rechazado = ultimo?.estado === 'RECHAZADO' ? ultimo : undefined
+  const devuelto = ultimo && ultimo.estado in DEVOLUCION ? ultimo : undefined
 
   return (
     <section aria-labelledby="titulo-generar" className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
       <h3 id="titulo-generar" className="font-semibold">Aval de la pasantía</h3>
       <p className="text-sm text-slate-700">
-        {rechazado
-          ? `El Subdecanato rechazó el aval ${rechazado.numero}. Revisa el motivo y genera uno nuevo.`
+        {devuelto
+          ? `${DEVOLUCION[devuelto.estado]} el aval ${devuelto.numero}. Revisa el motivo y genera uno nuevo.`
           : 'Las evidencias están aprobadas. Genera el aval para enviarlo a la firma del Subdecanato.'}
       </p>
       {generacion.isError && (

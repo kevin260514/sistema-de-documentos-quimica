@@ -9,5 +9,7 @@ Rutas bajo `/api/secretaria`, solo para el rol `SECRETARIO` con la contraseña y
 
 - `POST /api/secretaria/solicitudes/{id}/aval` con `{ "version" }`: genera el aval de un trámite con las evidencias aprobadas (T12). Responde `409` con `codigo` `AVAL_NO_GENERABLE` o `VERSION_DESACTUALIZADA`.
 - `GET /api/secretaria/solicitudes/{id}/avales/{aval}/archivo`: descarga el aval, firmado si ya lo está.
+- `POST /api/secretaria/solicitudes/{id}/aval/anulacion` con `{ "version", "motivo" }`: anula el aval que espera la firma del Subdecanato (T19/A04); el trámite vuelve a `EVIDENCIAS_APROBADAS` para generar otro. Responde `409` con `codigo` `AVAL_NO_PENDIENTE` o `VERSION_DESACTUALIZADA`.
+- `POST /api/secretaria/solicitudes/{id}/cancelacion` con `{ "version", "motivo" }`: cancela un trámite enviado que aún no tiene evidencias en revisión ni aval (T17). Responde `409` con `codigo` `TRAMITE_NO_CANCELABLE` o `VERSION_DESACTUALIZADA`.
 
-El contrato completo está en [SPEC-012](../specifications/SPEC-012-revision-secretaria.md) y [SPEC-016](../specifications/SPEC-016-aval.md).
+Las acciones con motivo responden `400` si falta. El contrato completo está en [SPEC-012](../specifications/SPEC-012-revision-secretaria.md), [SPEC-016](../specifications/SPEC-016-aval.md) y [SPEC-018](../specifications/SPEC-018-cancelacion-y-anulacion.md).

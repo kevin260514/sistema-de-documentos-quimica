@@ -1,5 +1,7 @@
 package ec.edu.uce.fq.pasantias.pasantia.web;
 
+import ec.edu.uce.fq.pasantias.common.SolicitudConMotivo;
+import ec.edu.uce.fq.pasantias.pasantia.CancelarTramite;
 import ec.edu.uce.fq.pasantias.pasantia.ConsultaDetalleTramite;
 import ec.edu.uce.fq.pasantias.pasantia.DatosBorrador;
 import ec.edu.uce.fq.pasantias.pasantia.DetalleTramite;
@@ -31,7 +33,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Detalle, edición (SPEC-009) y envío de la solicitud (SPEC-011) y de las evidencias (SPEC-015) del trámite propio.
+ * Detalle, edición (SPEC-009), envío de la solicitud (SPEC-011) y de las evidencias (SPEC-015) y cancelación
+ * (SPEC-018) del trámite propio.
  */
 @RestController
 public class DetalleTramiteController {
@@ -39,12 +42,14 @@ public class DetalleTramiteController {
     private final ConsultaDetalleTramite consulta;
     private final EditarBorrador editarBorrador;
     private final EnviarEtapa enviarEtapa;
+    private final CancelarTramite cancelarTramite;
 
     public DetalleTramiteController(ConsultaDetalleTramite consulta, EditarBorrador editarBorrador,
-                                    EnviarEtapa enviarEtapa) {
+                                    EnviarEtapa enviarEtapa, CancelarTramite cancelarTramite) {
         this.consulta = consulta;
         this.editarBorrador = editarBorrador;
         this.enviarEtapa = enviarEtapa;
+        this.cancelarTramite = cancelarTramite;
     }
 
     @GetMapping("/api/pasantias/mias/{id}")
@@ -78,6 +83,15 @@ public class DetalleTramiteController {
         @Valid @RequestBody EnvioSolicitud solicitud
     ) {
         return sinCache(enviarEtapa.ejecutar(usuario(jwt), id, Etapa.EVIDENCIAS, solicitud.version()));
+    }
+
+    @PostMapping("/api/pasantias/mias/{id}/cancelacion")
+    public ResponseEntity<DetalleTramite> cancelar(
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable("id") UUID id,
+        @Valid @RequestBody SolicitudConMotivo cancelacion
+    ) {
+        return sinCache(cancelarTramite.porEstudiante(usuario(jwt), id, cancelacion.version(), cancelacion.motivo()));
     }
 
     private static UUID usuario(Jwt jwt) {

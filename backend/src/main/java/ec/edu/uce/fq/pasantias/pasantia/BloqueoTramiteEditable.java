@@ -36,6 +36,19 @@ public class BloqueoTramiteEditable {
         return actual.estado();
     }
 
+    /**
+     * Bloquea el trámite propio comprobando solo la propiedad y la versión, para operaciones que valen fuera de las
+     * etapas editables, como cancelarlo (SPEC-018). Devuelve el estado bloqueado.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public EstadoPasantia bloquearPropio(UUID usuario, UUID tramite, long versionEsperada) {
+        EstadoYVersion actual = leer(usuario, tramite, true);
+        if (actual.version() != versionEsperada) {
+            throw new EdicionRechazadaException(Motivo.VERSION_DESACTUALIZADA);
+        }
+        return actual.estado();
+    }
+
     private EstadoYVersion leer(UUID usuario, UUID tramite, boolean bloquear) {
         return jdbc.sql("""
                 SELECT p.estado, p.version

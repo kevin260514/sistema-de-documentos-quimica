@@ -36,6 +36,16 @@ export interface DetalleTramite extends DatosBorrador {
   observacion: string | null
   /** Lo calcula el servidor para la etapa editable; vacío si puede enviarse o si no hay etapa editable. */
   faltantesParaEnviar: string[]
+  /** El estudiante aún puede cancelar el trámite (T17). */
+  cancelable: boolean
+  /** Por qué y cuándo se canceló; null si no está cancelado. */
+  cancelacion: Cancelacion | null
+}
+
+export interface Cancelacion {
+  motivo: string
+  canceladaEn: string
+  porSecretaria: boolean
 }
 
 export const claveTramite = (id: string) => ['tramite', id] as const
@@ -54,15 +64,19 @@ export function enviarEtapa(id: string, etapa: Etapa, version: number) {
   return api.post<DetalleTramite>(`/pasantias/mias/${encodeURIComponent(id)}/${RUTA_ENVIO[etapa]}`, { version })
 }
 
+export function cancelarTramite(id: string, version: number, motivo: string) {
+  return api.post<DetalleTramite>(`/pasantias/mias/${encodeURIComponent(id)}/cancelacion`, { version, motivo })
+}
+
 export function descargarAvalFirmado(id: string) {
   return descargarArchivo(`/pasantias/mias/${encodeURIComponent(id)}/aval/archivo`, 'aval-firmado.pdf')
 }
 
-/** Estados en que el trámite aún no llega a la etapa de evidencias. */
-const ESTADOS_DE_SOLICITUD: readonly string[] = ['BORRADOR', 'ENVIADA', 'OBSERVADA']
+/** Estados sin etapa de evidencias: aún no llega a ella o se canceló. */
+const SIN_EVIDENCIAS: readonly string[] = ['BORRADOR', 'ENVIADA', 'OBSERVADA', 'CANCELADA']
 
 export function tieneEvidencias(estado: string) {
-  return !ESTADOS_DE_SOLICITUD.includes(estado)
+  return !SIN_EVIDENCIAS.includes(estado)
 }
 
 const ACCIONES: Partial<Record<EstadoPasantia, string>> = {

@@ -212,6 +212,28 @@ class DetalleTramiteApiIntegrationTest extends JpaIntegrationTestSupport {
             .andExpect(jsonPath("$.etapaEditable").value(nullValue()));
     }
 
+    @Test
+    void elEstudianteCancelaSuTramiteConUnMotivo() throws Exception {
+        cancelar("{\"version\": 0, \"motivo\": \" \"}").andExpect(status().isBadRequest());
+
+        cancelar("{\"version\": 0, \"motivo\": \"Cambié de entidad.\"}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.estado").value("CANCELADA"))
+            .andExpect(jsonPath("$.cancelable").value(false))
+            .andExpect(jsonPath("$.cancelacion.motivo").value("Cambié de entidad."))
+            .andExpect(jsonPath("$.cancelacion.porSecretaria").value(false));
+        cancelar("{\"version\": 1, \"motivo\": \"Otra vez.\"}")
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.codigo").value("TRAMITE_NO_CANCELABLE"));
+    }
+
+    private ResultActions cancelar(String cuerpo) throws Exception {
+        return mvc.perform(post(TRAMITE + "/cancelacion", borrador).secure(true)
+            .header(HttpHeaders.AUTHORIZATION, bearer(token))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(cuerpo));
+    }
+
     private ResultActions enviarEvidencias(String cuerpo) throws Exception {
         return mvc.perform(post(TRAMITE + "/evidencias/envio", borrador).secure(true)
             .header(HttpHeaders.AUTHORIZATION, bearer(token))

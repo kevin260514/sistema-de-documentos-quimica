@@ -34,7 +34,7 @@ export function AccionConfirmada(
           {ejecutando ? enCurso : confirmar}
         </button>
         <button type="button" className={boton} disabled={ejecutando} onClick={() => setConfirmando(false)}>
-          Cancelar
+          No, volver
         </button>
       </div>
     </div>

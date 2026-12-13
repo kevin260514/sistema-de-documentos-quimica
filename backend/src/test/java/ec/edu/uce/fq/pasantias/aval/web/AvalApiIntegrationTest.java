@@ -133,6 +133,30 @@ class AvalApiIntegrationTest extends JpaIntegrationTestSupport {
         como(tokenEstudiante, get("/api/pasantias/mias/{id}/aval/archivo", tramite)).andExpect(status().isNotFound());
     }
 
+    @Test
+    void secretariaAnulaElAvalEnFirmaYCancelaConMotivo() throws Exception {
+        generarAval("{\"version\": 0}").andExpect(status().isOk());
+
+        anular("{\"version\": 1, \"motivo\": \"\"}").andExpect(status().isBadRequest());
+        anular("{\"version\": 1, \"motivo\": \"Horas incorrectas.\"}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.tramite.estado").value("EVIDENCIAS_APROBADAS"))
+            .andExpect(jsonPath("$.avales[0].estado").value("ANULADO"));
+
+        // Con las evidencias aprobadas el trámite ya no se cancela: primero se termina o se anula el aval.
+        como(tokenSecretaria, post(SECRETARIA + "/cancelacion", tramite)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"version\": 2, \"motivo\": \"No corresponde.\"}"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.codigo").value("TRAMITE_NO_CANCELABLE"));
+    }
+
+    private ResultActions anular(String cuerpo) throws Exception {
+        return como(tokenSecretaria, post(SECRETARIA + "/aval/anulacion", tramite)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(cuerpo));
+    }
+
     private ResultActions generarAval(String cuerpo) throws Exception {
         return como(tokenSecretaria, post(SECRETARIA + "/aval", tramite)
             .contentType(MediaType.APPLICATION_JSON)

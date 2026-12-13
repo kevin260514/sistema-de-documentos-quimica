@@ -40,6 +40,14 @@ export function revisarSolicitud(id: string, version: number, decision: Decision
   return api.post<Expediente>(`${rutaExpediente(BASE_SECRETARIA, id)}/revision`, { version, decision, comentario })
 }
 
+export function cancelarTramite(id: string, version: number, motivo: string) {
+  return api.post<Expediente>(`${rutaExpediente(BASE_SECRETARIA, id)}/cancelacion`, { version, motivo })
+}
+
+export function anularAval(id: string, version: number, motivo: string) {
+  return api.post<Expediente>(`${rutaExpediente(BASE_SECRETARIA, id)}/aval/anulacion`, { version, motivo })
+}
+
 export function generarAval(id: string, version: number) {
   return api.post<Expediente>(`${rutaExpediente(BASE_SECRETARIA, id)}/aval`, { version })
 }

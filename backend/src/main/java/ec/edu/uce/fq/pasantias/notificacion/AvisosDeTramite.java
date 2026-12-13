@@ -24,7 +24,7 @@ class AvisosDeTramite {
     @EventListener
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrar(TransicionTramite transicion) {
-        Aviso.para(transicion.origen(), transicion.destino())
+        Aviso.para(transicion.origen(), transicion.destino(), transicion.actor())
             .ifPresent(aviso -> registrar(transicion.tramite(), aviso));
     }
 
