@@ -1,6 +1,5 @@
 package ec.edu.uce.fq.pasantias.documento;
 
-import ec.edu.uce.fq.pasantias.config.AppProperties;
 import ec.edu.uce.fq.pasantias.documento.AlmacenDocumentos.ArchivoGuardado;
 import ec.edu.uce.fq.pasantias.domain.workflow.RolOperativo;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites;
@@ -29,24 +28,19 @@ public class CargaDocumentos {
     private final AuditoriaTramites auditoria;
     private final BloqueoTramiteEditable bloqueo;
     private final TransactionTemplate transaccion;
-    private final int maximoMb;
 
     public CargaDocumentos(JdbcClient jdbc, AlmacenDocumentos almacen, AuditoriaTramites auditoria,
-                           BloqueoTramiteEditable bloqueo, PlatformTransactionManager transacciones,
-                           AppProperties propiedades) {
+                           BloqueoTramiteEditable bloqueo, PlatformTransactionManager transacciones) {
         this.jdbc = jdbc;
         this.almacen = almacen;
         this.auditoria = auditoria;
         this.bloqueo = bloqueo;
         this.transaccion = new TransactionTemplate(transacciones);
-        this.maximoMb = propiedades.storage().maxArchivoMb();
     }
 
     public DocumentoSubido subir(UUID usuario, UUID tramite, String tipo, String nombreOriginal, long tamano,
                                  InputStream contenido) {
-        if (tamano > maximoMb * 1024L * 1024L) {
-            throw new ArchivoDemasiadoGrandeException(maximoMb);
-        }
+        almacen.verificarTamano(tamano);
         Etapa etapa = etapaDelTipo(tipo);
         // Comprobación previa para no escribir archivos de solicitudes que serán rechazadas;
         // la transacción la repite con el trámite bloqueado.

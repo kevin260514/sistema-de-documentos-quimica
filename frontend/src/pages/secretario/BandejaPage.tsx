@@ -3,10 +3,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { boton } from '../../components/estilos'
 import { formatoFechaHora } from '../../components/formato'
-import { nombreEtapa } from '../estudiante/tramite'
-import { claveBandeja, listarPendientes } from './solicitudes'
+import { NOMBRE_TAREA, claveBandeja, listarPendientes } from './solicitudes'
 
-/** Solicitudes y evidencias enviadas que esperan decisión, el envío más antiguo primero (SPEC-012, SPEC-015). */
+/** Trámites que esperan una acción de Secretaría, el que espera desde hace más tiempo primero (SPEC-012, 015, 016). */
 export function BandejaPage() {
   const [pagina, setPagina] = useState(0)
   const bandeja = useQuery({
@@ -20,7 +19,7 @@ export function BandejaPage() {
       <header>
         <h2 className="text-xl font-semibold">Bandeja de revisión</h2>
         <p className="text-sm text-slate-600">
-          Solicitudes y evidencias enviadas por los estudiantes, el envío más antiguo primero.
+          Solicitudes y evidencias por revisar y avales por generar, lo que espera desde hace más tiempo primero.
         </p>
       </header>
       {bandeja.isPending && <p role="status">Cargando solicitudes…</p>}
@@ -31,7 +30,7 @@ export function BandejaPage() {
         </div>
       )}
       {bandeja.data && bandeja.data.solicitudes.length === 0 && (
-        <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm">No hay nada pendiente de revisión.</p>
+        <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm">No hay trámites pendientes.</p>
       )}
       {bandeja.data && bandeja.data.solicitudes.length > 0 && (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
@@ -39,10 +38,10 @@ export function BandejaPage() {
             <thead className="border-b border-slate-200 text-slate-600">
               <tr>
                 <th scope="col" className="px-4 py-2 font-medium">Estudiante</th>
-                <th scope="col" className="px-4 py-2 font-medium">Etapa</th>
+                <th scope="col" className="px-4 py-2 font-medium">Pendiente</th>
                 <th scope="col" className="px-4 py-2 font-medium">Carrera</th>
                 <th scope="col" className="px-4 py-2 font-medium">Entidad</th>
-                <th scope="col" className="px-4 py-2 font-medium">Enviada</th>
+                <th scope="col" className="px-4 py-2 font-medium">Desde</th>
                 <th scope="col" className="px-4 py-2"><span className="sr-only">Acción</span></th>
               </tr>
             </thead>
@@ -53,12 +52,12 @@ export function BandejaPage() {
                     <span className="font-medium">{solicitud.estudiante}</span>
                     <span className="block text-slate-600">{solicitud.cedula}</span>
                   </td>
-                  <td className="px-4 py-2">{nombreEtapa(solicitud.etapa)}</td>
+                  <td className="px-4 py-2">{NOMBRE_TAREA[solicitud.tarea]}</td>
                   <td className="px-4 py-2">{solicitud.carrera}</td>
                   <td className="px-4 py-2">{solicitud.entidad ?? '—'}</td>
-                  <td className="px-4 py-2">{formatoFechaHora(solicitud.enviadaEn)}</td>
+                  <td className="px-4 py-2">{formatoFechaHora(solicitud.desde)}</td>
                   <td className="px-4 py-2 text-right">
-                    <Link to={`/secretario/solicitudes/${solicitud.id}`} className="underline">Revisar</Link>
+                    <Link to={`/secretario/solicitudes/${solicitud.id}`} className="underline">Abrir</Link>
                   </td>
                 </tr>
               ))}

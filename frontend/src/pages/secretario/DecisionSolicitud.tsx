@@ -3,7 +3,9 @@ import { useMutation } from '@tanstack/react-query'
 import { ApiError } from '../../api/client'
 import { boton, campo } from '../../components/estilos'
 import type { Etapa } from '../../types'
-import { revisarSolicitud, type Decision, type Expediente } from './solicitudes'
+import type { Decision, Expediente } from '../expediente/expediente'
+import type { AlActualizar } from '../expediente/PaginaExpediente'
+import { revisarSolicitud } from './solicitudes'
 
 const MAX_COMENTARIO = 2000
 
@@ -12,7 +14,7 @@ const OBJETO: Record<Etapa, string> = { SOLICITUD: 'la solicitud', EVIDENCIAS: '
 interface Props {
   expediente: Expediente
   etapa: Etapa
-  alDecidir: (actualizado: Expediente) => void
+  alDecidir: AlActualizar
   alRecargar: () => void
 }
 
@@ -26,7 +28,7 @@ export function DecisionSolicitud({ expediente, etapa, alDecidir, alRecargar }: 
   const [aviso, setAviso] = useState<string | null>(null)
   const revision = useMutation({
     mutationFn: () => revisarSolicitud(expediente.tramite.id, expediente.tramite.version, decision!, comentario),
-    onSuccess: alDecidir,
+    onSuccess: (actualizado) => alDecidir(actualizado, 'Decisión registrada.'),
     onError: (error) => setAviso(error instanceof ApiError && error.status !== 500
       ? error.message
       : 'No pudimos registrar la decisión. Inténtalo de nuevo.'),

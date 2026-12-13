@@ -1,21 +1,27 @@
 import { api } from '../../api/client'
-import { descargarArchivo } from '../../api/descargas'
-import type { Etapa } from '../../types'
-import type { DocumentoSubido, Requisito } from '../estudiante/documentos'
-import type { DetalleTramite } from '../estudiante/tramite'
+import { rutaExpediente, type Decision, type Expediente } from '../expediente/expediente'
 
-export type Decision = 'APROBADO' | 'OBSERVADO'
+export const BASE_SECRETARIA = '/secretaria/solicitudes'
+
+// Debe coincidir con BandejaSolicitudes.Tarea del backend.
+export type Tarea = 'REVISAR_SOLICITUD' | 'REVISAR_EVIDENCIAS' | 'GENERAR_AVAL'
+
+export const NOMBRE_TAREA: Record<Tarea, string> = {
+  REVISAR_SOLICITUD: 'Revisar solicitud',
+  REVISAR_EVIDENCIAS: 'Revisar evidencias',
+  GENERAR_AVAL: 'Generar aval',
+}
 
 export interface SolicitudPendiente {
   id: string
-  etapa: Etapa
+  tarea: Tarea
   estudiante: string
   cedula: string
   carrera: string
   periodo: string
   entidad: string | null
-  /** Fecha del último envío de la etapa en revisión. */
-  enviadaEn: string
+  /** Cuándo llegó el trámite a la tarea. */
+  desde: string
 }
 
 export interface PaginaSolicitudes {
@@ -24,44 +30,16 @@ export interface PaginaSolicitudes {
   haySiguiente: boolean
 }
 
-export interface RevisionRegistrada {
-  etapa: Etapa
-  decision: Decision
-  comentario: string | null
-  fecha: string
-  revisor: string
-}
-
-export interface Expediente {
-  tramite: DetalleTramite
-  /** Etapa que Secretaría puede decidir ahora; null si ninguna. */
-  etapaEnRevision: Etapa | null
-  estudiante: { nombres: string; apellidos: string; cedula: string; correo: string; carrera: string; nivel: number }
-  documentos: Requisito[]
-  /** Vacía mientras el trámite sigue en la etapa de solicitud. */
-  evidencias: Requisito[]
-  revisiones: RevisionRegistrada[]
-}
-
-const base = '/secretaria/solicitudes'
-const solicitud = (id: string) => `${base}/${encodeURIComponent(id)}`
-
 export const claveBandeja = (pagina: number) => ['bandeja-secretaria', pagina] as const
-export const claveExpediente = (id: string) => ['expediente', id] as const
 
 export function listarPendientes(pagina: number, signal?: AbortSignal) {
-  return api.get<PaginaSolicitudes>(`${base}?page=${pagina}&size=20`, signal)
-}
-
-export function obtenerExpediente(id: string, signal?: AbortSignal) {
-  return api.get<Expediente>(solicitud(id), signal)
+  return api.get<PaginaSolicitudes>(`${BASE_SECRETARIA}?page=${pagina}&size=20`, signal)
 }
 
 export function revisarSolicitud(id: string, version: number, decision: Decision, comentario: string) {
-  return api.post<Expediente>(`${solicitud(id)}/revision`, { version, decision, comentario })
+  return api.post<Expediente>(`${rutaExpediente(BASE_SECRETARIA, id)}/revision`, { version, decision, comentario })
 }
 
-export function descargarDocumentoDeSolicitud(id: string, documento: DocumentoSubido) {
-  return descargarArchivo(`${solicitud(id)}/documentos/${encodeURIComponent(documento.id)}/archivo`,
-    documento.nombreOriginal)
+export function generarAval(id: string, version: number) {
+  return api.post<Expediente>(`${rutaExpediente(BASE_SECRETARIA, id)}/aval`, { version })
 }

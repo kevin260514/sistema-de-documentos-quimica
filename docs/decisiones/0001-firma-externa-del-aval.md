@@ -1,6 +1,6 @@
 # 0001. El aval se firma fuera del sistema
 
-- Estado: aceptada
+- Estado: reemplazada por [0002](0002-firma-manuscrita-escaneada.md) (la línea base v1.2 deja la firma electrónica para la Fase 2)
 - Fecha: 2026-11-17
 
 ## Contexto

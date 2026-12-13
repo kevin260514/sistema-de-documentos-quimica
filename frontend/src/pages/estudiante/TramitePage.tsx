@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { ResumenTramite } from '../../components/ResumenTramite'
 import { boton } from '../../components/estilos'
+import { AvisoTramite } from './AvisoTramite'
 import { DocumentosEtapa } from './DocumentosEtapa'
 import { EnvioEtapa } from './EnvioEtapa'
 import { FormularioBorrador } from './FormularioBorrador'
@@ -60,11 +61,7 @@ export function TramitePage() {
               )}
             </div>
           )}
-          {tramite.data.estado === 'APROBADA' && (
-            <p role="note" className="rounded-lg border border-green-300 bg-green-50 p-4 text-sm">
-              Secretaría aprobó tu solicitud. Al terminar la pasantía, sube tus evidencias y envíalas a revisión.
-            </p>
-          )}
+          <AvisoTramite id={tramite.data.id} estado={tramite.data.estado} />
           {guardado && <p role="status" className="text-sm text-green-700">Cambios guardados.</p>}
           {tramite.data.editable
             ? (

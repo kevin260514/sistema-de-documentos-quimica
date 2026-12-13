@@ -1,5 +1,6 @@
 package ec.edu.uce.fq.pasantias.revision;
 
+import ec.edu.uce.fq.pasantias.aval.AvalEmitido;
 import ec.edu.uce.fq.pasantias.documento.Requisito;
 import ec.edu.uce.fq.pasantias.pasantia.DetalleTramite;
 import ec.edu.uce.fq.pasantias.pasantia.Etapa;
@@ -9,7 +10,7 @@ import java.util.List;
 /**
  * Lo que Secretaría necesita para decidir: el trámite, quién lo pide, sus documentos por etapa y su historial.
  * {@code etapaEnRevision} es la etapa que puede decidir ahora ({@code null} si ninguna); {@code evidencias} está
- * vacía mientras el trámite sigue en la etapa de solicitud.
+ * vacía mientras el trámite sigue en la etapa de solicitud; {@code avales} va del más reciente al más antiguo.
  */
 public record Expediente(
     DetalleTramite tramite,
@@ -17,7 +18,8 @@ public record Expediente(
     Estudiante estudiante,
     List<Requisito> documentos,
     List<Requisito> evidencias,
-    List<RevisionRegistrada> revisiones
+    List<RevisionRegistrada> revisiones,
+    List<AvalEmitido> avales
 ) {
     public record Estudiante(String nombres, String apellidos, String cedula, String correo, String carrera,
                              int nivel) {}

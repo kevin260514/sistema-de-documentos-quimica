@@ -29,3 +29,7 @@ Un trámite `OBSERVADA` vuelve a admitir cambios de datos y documentos, y se ree
 ## Evidencias
 
 Con la solicitud `APROBADA`, el estudiante sube las evidencias y las envía con `POST /api/pasantias/mias/{id}/evidencias/envio` (T06 y, tras una observación, T10). Los datos y documentos de la solicitud quedan cerrados. `GET /api/pasantias/mias/{id}/documentos?etapa=EVIDENCIAS` lista los requisitos de evidencias, y el detalle incluye `etapaEditable` (`SOLICITUD`, `EVIDENCIAS` o `null`). Ver [SPEC-015](../specifications/SPEC-015-evidencias.md).
+
+## Aval
+
+Con el trámite `FINALIZADA`, `GET /api/pasantias/mias/{id}/aval/archivo` descarga el aval firmado; antes responde `404`. Ver [SPEC-016](../specifications/SPEC-016-aval.md).

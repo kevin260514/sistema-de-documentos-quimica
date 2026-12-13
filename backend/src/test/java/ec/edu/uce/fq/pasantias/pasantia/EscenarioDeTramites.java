@@ -126,6 +126,13 @@ public final class EscenarioDeTramites {
             tramite);
     }
 
+    /** Deja las evidencias aprobadas (T08): el trámite espera que Secretaría genere el aval. */
+    public void marcarEvidenciasAprobadas(UUID tramite, UUID revisor) {
+        marcarEvidenciasEnviadas(tramite, revisor);
+        jdbc.update("update pasantia set estado = 'EVIDENCIAS_APROBADAS' where id = ?", tramite);
+        registrarRevision(tramite, revisor, Etapa.EVIDENCIAS, "APROBADO", null);
+    }
+
     public void desactivarPeriodo() {
         jdbc.update("update periodo_academico set activo = false where id = ?", periodo);
     }
@@ -158,6 +165,7 @@ public final class EscenarioDeTramites {
     public void limpiar() {
         // Tablas de solo inserción: TRUNCATE es la única forma de limpiar la base desechable de pruebas.
         jdbc.execute("TRUNCATE TABLE auditoria, documento, revision");
+        jdbc.update("delete from aval where pasantia_id in (select id from pasantia where periodo_id = ?)", periodo);
         jdbc.update("delete from pasantia where periodo_id = ?", periodo);
         for (String identificacion : identificaciones) {
             jdbc.update("delete from entidad_receptora where identificacion = ?", identificacion);

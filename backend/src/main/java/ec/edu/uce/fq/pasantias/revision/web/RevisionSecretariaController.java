@@ -1,5 +1,7 @@
 package ec.edu.uce.fq.pasantias.revision.web;
 
+import ec.edu.uce.fq.pasantias.aval.ConsultaAvales;
+import ec.edu.uce.fq.pasantias.aval.GenerarAval;
 import ec.edu.uce.fq.pasantias.documento.ConsultaDocumentos;
 import ec.edu.uce.fq.pasantias.documento.web.RespuestaPdf;
 import ec.edu.uce.fq.pasantias.revision.BandejaSolicitudes;
@@ -28,7 +30,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Bandeja y revisión de solicitudes por Secretaría (SPEC-012). */
+/** Bandeja, revisión de solicitudes y evidencias, y generación del aval por Secretaría (SPEC-012, 015 y 016). */
 @RestController
 @RequestMapping("/api/secretaria/solicitudes")
 public class RevisionSecretariaController {
@@ -37,15 +39,19 @@ public class RevisionSecretariaController {
     private final ConsultaExpediente expedientes;
     private final ConsultaDocumentos documentos;
     private final RevisarSolicitud revisarSolicitud;
+    private final GenerarAval generarAval;
+    private final ConsultaAvales avales;
     private final RespuestaPdf respuestaPdf;
 
     public RevisionSecretariaController(BandejaSolicitudes bandeja, ConsultaExpediente expedientes,
                                         ConsultaDocumentos documentos, RevisarSolicitud revisarSolicitud,
-                                        RespuestaPdf respuestaPdf) {
+                                        GenerarAval generarAval, ConsultaAvales avales, RespuestaPdf respuestaPdf) {
         this.bandeja = bandeja;
         this.expedientes = expedientes;
         this.documentos = documentos;
         this.revisarSolicitud = revisarSolicitud;
+        this.generarAval = generarAval;
+        this.avales = avales;
         this.respuestaPdf = respuestaPdf;
     }
 
@@ -67,6 +73,21 @@ public class RevisionSecretariaController {
         return respuestaPdf.de(documentos.archivoDeTramiteEnviado(id, documento));
     }
 
+    @GetMapping("/{id}/avales/{aval}/archivo")
+    public ResponseEntity<Resource> descargarAval(@PathVariable("id") UUID id, @PathVariable("aval") UUID aval) {
+        return respuestaPdf.de(avales.archivo(id, aval));
+    }
+
+    @PostMapping("/{id}/aval")
+    public ResponseEntity<Expediente> generarAval(
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable("id") UUID id,
+        @Valid @RequestBody GeneracionAval solicitud
+    ) {
+        generarAval.ejecutar(UUID.fromString(jwt.getSubject()), id, solicitud.version());
+        return sinCache(expedientes.buscar(id));
+    }
+
     @PostMapping("/{id}/revision")
     public ResponseEntity<Expediente> revisar(
         @AuthenticationPrincipal Jwt jwt,
@@ -80,6 +101,8 @@ public class RevisionSecretariaController {
     private static <T> ResponseEntity<T> sinCache(T cuerpo) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(cuerpo);
     }
+
+    public record GeneracionAval(@NotNull @PositiveOrZero Long version) {}
 
     public record RevisionSolicitud(
         @NotNull @PositiveOrZero Long version,

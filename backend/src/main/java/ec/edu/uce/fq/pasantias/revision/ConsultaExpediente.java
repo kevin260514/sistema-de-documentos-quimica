@@ -1,5 +1,6 @@
 package ec.edu.uce.fq.pasantias.revision;
 
+import ec.edu.uce.fq.pasantias.aval.ConsultaAvales;
 import ec.edu.uce.fq.pasantias.documento.ConsultaDocumentos;
 import ec.edu.uce.fq.pasantias.documento.Requisito;
 import ec.edu.uce.fq.pasantias.pasantia.ConsultaDetalleTramite;
@@ -15,18 +16,21 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
-/** Expediente de un trámite enviado para Secretaría. Los borradores no se encuentran (SPEC-012, SPEC-015). */
+/** Expediente de un trámite enviado. Los borradores no se encuentran (SPEC-012, SPEC-015, SPEC-016). */
 @Service
 public class ConsultaExpediente {
 
     private final JdbcClient jdbc;
     private final ConsultaDetalleTramite detalles;
     private final ConsultaDocumentos documentos;
+    private final ConsultaAvales avales;
 
-    public ConsultaExpediente(JdbcClient jdbc, ConsultaDetalleTramite detalles, ConsultaDocumentos documentos) {
+    public ConsultaExpediente(JdbcClient jdbc, ConsultaDetalleTramite detalles, ConsultaDocumentos documentos,
+                              ConsultaAvales avales) {
         this.jdbc = jdbc;
         this.detalles = detalles;
         this.documentos = documentos;
+        this.avales = avales;
     }
 
     public Expediente buscar(UUID tramite) {
@@ -36,7 +40,8 @@ public class ConsultaExpediente {
             ? List.of()
             : documentos.requisitos(tramite, Etapa.EVIDENCIAS);
         return new Expediente(detalle, estado.etapaEnRevision().orElse(null), estudiante(tramite),
-            documentos.requisitos(tramite, Etapa.SOLICITUD), evidencias, revisiones(tramite));
+            documentos.requisitos(tramite, Etapa.SOLICITUD), evidencias, revisiones(tramite),
+            avales.deTramite(tramite));
     }
 
     private Estudiante estudiante(UUID tramite) {

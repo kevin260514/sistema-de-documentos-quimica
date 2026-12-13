@@ -12,6 +12,7 @@ import { TramitePage } from './pages/estudiante/TramitePage'
 import { BandejaPage } from './pages/secretario/BandejaPage'
 import { RevisionSolicitudPage } from './pages/secretario/RevisionSolicitudPage'
 import { AvalesPendientesPage } from './pages/subdecano/AvalesPendientesPage'
+import { FirmaAvalPage } from './pages/subdecano/FirmaAvalPage'
 
 function Inicio() {
   const { usuario } = useAuth()
@@ -51,6 +52,7 @@ export default function App() {
             </Route>
             <Route element={<ProtectedRoute roles={['SUBDECANO']} />}>
               <Route path="/subdecano" element={<AvalesPendientesPage />} />
+              <Route path="/subdecano/tramites/:id" element={<FirmaAvalPage />} />
             </Route>
             <Route element={<ProtectedRoute roles={['ADMIN']} />}>
               <Route path="/admin" element={<AdminPage />} />

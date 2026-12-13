@@ -2,13 +2,15 @@ package ec.edu.uce.fq.pasantias.revision;
 
 import ec.edu.uce.fq.pasantias.domain.workflow.RolOperativo;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites;
-import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException;
 import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException.Motivo;
 import ec.edu.uce.fq.pasantias.pasantia.EstadoPasantia;
 import ec.edu.uce.fq.pasantias.pasantia.Etapa;
+import ec.edu.uce.fq.pasantias.pasantia.GestionTramite;
 import ec.edu.uce.fq.pasantias.pasantia.Textos;
-import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
+import java.util.Arrays;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,12 +22,20 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class RevisarSolicitud {
 
+    /** Estados en que alguna etapa espera la decisión de Secretaría. */
+    private static final Set<EstadoPasantia> EN_REVISION = Arrays.stream(Etapa.values())
+        .map(Etapa::enviada)
+        .collect(Collectors.toUnmodifiableSet());
+
     private final JdbcClient jdbc;
+    private final GestionTramite gestion;
     private final AuditoriaTramites auditoria;
     private final ConsultaExpediente expedientes;
 
-    public RevisarSolicitud(JdbcClient jdbc, AuditoriaTramites auditoria, ConsultaExpediente expedientes) {
+    public RevisarSolicitud(JdbcClient jdbc, GestionTramite gestion, AuditoriaTramites auditoria,
+                            ConsultaExpediente expedientes) {
         this.jdbc = jdbc;
+        this.gestion = gestion;
         this.auditoria = auditoria;
         this.expedientes = expedientes;
     }
@@ -36,33 +46,13 @@ public class RevisarSolicitud {
         if (decision.exigeComentario() && texto == null) {
             throw new IllegalArgumentException("Una observación necesita un comentario.");
         }
-        Etapa etapa = bloquearEtapaEnRevision(tramite, version);
+        Etapa etapa = gestion.bloquear(tramite, version, EN_REVISION, Motivo.SOLICITUD_YA_REVISADA)
+            .etapaEnRevision()
+            .orElseThrow();
         registrarRevision(revisor, tramite, etapa, decision, texto);
-        jdbc.sql("""
-                UPDATE pasantia
-                SET estado = :destino, version = version + 1, actualizado_en = now()
-                WHERE id = :tramite
-                """)
-            .param("destino", decision.destino(etapa).name())
-            .param("tramite", tramite)
-            .update();
+        gestion.pasarA(tramite, decision.destino(etapa));
         auditoria.registrar(revisor, RolOperativo.SECRETARIO, decision.accion(etapa), tramite);
         return expedientes.buscar(tramite);
-    }
-
-    private Etapa bloquearEtapaEnRevision(UUID tramite, long versionEsperada) {
-        var actual = jdbc.sql("SELECT estado, version FROM pasantia WHERE id = :tramite FOR UPDATE")
-            .param("tramite", tramite)
-            .query((rs, fila) -> new EstadoYVersion(EstadoPasantia.valueOf(rs.getString("estado")), rs.getLong("version")))
-            .optional()
-            .filter(fila -> fila.estado() != EstadoPasantia.BORRADOR)
-            .orElseThrow(TramiteNoEncontradoException::new);
-        Etapa etapa = actual.estado().etapaEnRevision()
-            .orElseThrow(() -> new EdicionRechazadaException(Motivo.SOLICITUD_YA_REVISADA));
-        if (actual.version() != versionEsperada) {
-            throw new EdicionRechazadaException(Motivo.VERSION_DESACTUALIZADA);
-        }
-        return etapa;
     }
 
     private void registrarRevision(UUID revisor, UUID tramite, Etapa etapa, DecisionRevision decision,
@@ -78,6 +68,4 @@ public class RevisarSolicitud {
             .param("comentario", comentario)
             .update();
     }
-
-    private record EstadoYVersion(EstadoPasantia estado, long version) {}
 }

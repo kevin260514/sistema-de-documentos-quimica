@@ -31,9 +31,18 @@ public class AlmacenDocumentos {
     private static final byte[] FIRMA_PDF = "%PDF-".getBytes(StandardCharsets.US_ASCII);
 
     private final Path raiz;
+    private final int maximoMb;
 
     public AlmacenDocumentos(AppProperties propiedades) {
         this.raiz = Path.of(propiedades.storage().path()).toAbsolutePath().normalize();
+        this.maximoMb = propiedades.storage().maxArchivoMb();
+    }
+
+    /** Rechaza antes de leer el contenido un archivo que supera {@code app.storage.max-archivo-mb}. */
+    public void verificarTamano(long bytes) {
+        if (bytes > maximoMb * 1024L * 1024L) {
+            throw new ArchivoDemasiadoGrandeException(maximoMb);
+        }
     }
 
     /** Verifica la firma PDF, calcula el SHA-256 y deja el archivo en su ubicación definitiva. */
