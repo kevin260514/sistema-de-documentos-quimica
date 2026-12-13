@@ -129,6 +129,9 @@ public class SecurityConfig {
                 .access(accesoAdmin)
                 .requestMatchers(HttpMethod.POST, "/api/admin/usuarios")
                 .access(accesoAdmin)
+                .requestMatchers("/api/admin/carreras", "/api/admin/carreras/{id}", "/api/admin/periodos",
+                    "/api/admin/periodos/{id}/activo", "/api/admin/usuarios/{id}/ficha-estudiante")
+                .access(accesoAdmin)
                 .requestMatchers("/api/admin/**").denyAll()
                 .requestMatchers("/api/pasantias/mias", "/api/pasantias/mias/**")
                 .access(accesoEstudiante)

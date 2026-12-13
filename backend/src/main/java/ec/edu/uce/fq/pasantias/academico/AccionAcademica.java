@@ -1,0 +1,5 @@
+package ec.edu.uce.fq.pasantias.academico;
+
+enum AccionAcademica {
+    CREAR_CARRERA, RENOMBRAR_CARRERA, CREAR_PERIODO, ACTIVAR_PERIODO, DESACTIVAR_PERIODO, GUARDAR_FICHA_ESTUDIANTE
+}
