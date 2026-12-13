@@ -49,9 +49,9 @@ public class ResolverAval {
         ArchivoGuardado firmado = almacen.guardarPdf(tramite, escaneo);
         try {
             transaccion.executeWithoutResult(estado -> {
-                gestion.bloquear(tramite, version, CON_AVAL_EN_FIRMA, Motivo.AVAL_NO_PENDIENTE);
+                EstadoPasantia origen = gestion.bloquear(tramite, version, CON_AVAL_EN_FIRMA, Motivo.AVAL_NO_PENDIENTE);
                 cerrarAval(tramite, subdecano, EstadoAval.FIRMADO, null, firmado);
-                gestion.pasarA(tramite, EstadoPasantia.FINALIZADA);
+                gestion.pasarA(tramite, origen, EstadoPasantia.FINALIZADA);
                 auditoria.registrar(subdecano, RolOperativo.SUBDECANO, Accion.FIRMAR_AVAL, tramite);
             });
         } catch (RuntimeException error) {
@@ -66,9 +66,9 @@ public class ResolverAval {
         if (texto == null) {
             throw new IllegalArgumentException("Para rechazar el aval escribe el motivo.");
         }
-        gestion.bloquear(tramite, version, CON_AVAL_EN_FIRMA, Motivo.AVAL_NO_PENDIENTE);
+        EstadoPasantia origen = gestion.bloquear(tramite, version, CON_AVAL_EN_FIRMA, Motivo.AVAL_NO_PENDIENTE);
         cerrarAval(tramite, subdecano, EstadoAval.RECHAZADO, texto, null);
-        gestion.pasarA(tramite, EstadoPasantia.EVIDENCIAS_APROBADAS);
+        gestion.pasarA(tramite, origen, EstadoPasantia.EVIDENCIAS_APROBADAS);
         auditoria.registrar(subdecano, RolOperativo.SUBDECANO, Accion.RECHAZAR_AVAL, tramite);
     }
 

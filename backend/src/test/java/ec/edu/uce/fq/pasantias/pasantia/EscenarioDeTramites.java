@@ -166,11 +166,14 @@ public final class EscenarioDeTramites {
         // Tablas de solo inserción: TRUNCATE es la única forma de limpiar la base desechable de pruebas.
         jdbc.execute("TRUNCATE TABLE auditoria, documento, revision");
         jdbc.update("delete from aval where pasantia_id in (select id from pasantia where periodo_id = ?)", periodo);
+        jdbc.update("delete from notificacion where pasantia_id in (select id from pasantia where periodo_id = ?)",
+            periodo);
         jdbc.update("delete from pasantia where periodo_id = ?", periodo);
         for (String identificacion : identificaciones) {
             jdbc.update("delete from entidad_receptora where identificacion = ?", identificacion);
         }
         for (UUID cuenta : cuentas) {
+            jdbc.update("delete from notificacion where usuario_id = ?", cuenta);
             jdbc.update("delete from estudiante where usuario_id = ?", cuenta);
             jdbc.update("delete from refresh_token where usuario_id = ?", cuenta);
             jdbc.update("delete from usuario_rol where usuario_id = ?", cuenta);
