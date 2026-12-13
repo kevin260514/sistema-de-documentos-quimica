@@ -2,9 +2,9 @@ package ec.edu.uce.fq.pasantias.pasantia;
 
 import static ec.edu.uce.fq.pasantias.pasantia.Textos.normalizar;
 
-/** Datos de la entidad receptora tal como los registra el estudiante (SPEC-009). El RUC la identifica. */
+/** Datos de la entidad receptora tal como los registra el estudiante (SPEC-009). Su RUC o cédula la identifica. */
 public record EntidadReceptora(
-    String ruc,
+    String identificacion,
     String nombre,
     String direccion,
     String contactoNombre,
@@ -12,7 +12,7 @@ public record EntidadReceptora(
     String contactoTelefono
 ) {
     public EntidadReceptora {
-        ruc = normalizar(ruc);
+        identificacion = normalizar(identificacion);
         nombre = normalizar(nombre);
         direccion = normalizar(direccion);
         contactoNombre = normalizar(contactoNombre);

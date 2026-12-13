@@ -20,7 +20,7 @@ public final class EscenarioDeTramites {
     private final UUID carrera = UUID.randomUUID();
     private final UUID periodo = UUID.randomUUID();
     private final List<UUID> cuentas = new ArrayList<>();
-    private final List<String> rucs = new ArrayList<>();
+    private final List<String> identificaciones = new ArrayList<>();
 
     public EscenarioDeTramites(JdbcTemplate jdbc, PasswordEncoder passwordEncoder) {
         this.jdbc = jdbc;
@@ -63,7 +63,7 @@ public final class EscenarioDeTramites {
     /** Registra los datos y los documentos obligatorios que exige el envío (SPEC-011), sin enviarlo. */
     public void completarBorrador(UUID tramite) {
         UUID entidad = jdbc.queryForObject("""
-            insert into entidad_receptora (id, ruc, nombre) values (gen_random_uuid(), ?, 'Entidad de prueba')
+            insert into entidad_receptora (id, identificacion, nombre) values (gen_random_uuid(), ?, 'Entidad de prueba')
             returning id
             """, UUID.class, rucUnico());
         jdbc.update("""
@@ -93,11 +93,25 @@ public final class EscenarioDeTramites {
         jdbc.update("update periodo_academico set activo = false where id = ?", periodo);
     }
 
-    /** RUC válido y único para esta prueba; se elimina en {@link #limpiar()}. */
+    /** RUC de sociedad válido y único para esta prueba; su entidad se elimina en {@link #limpiar()}. */
     public String rucUnico() {
-        String ruc = digitos(13);
-        rucs.add(ruc);
-        return ruc;
+        return registrar("179" + digitos(7) + "001");
+    }
+
+    /** Cédula válida (dígito verificador módulo 10) y única para esta prueba. */
+    public String cedulaUnica() {
+        String base = "17" + ThreadLocalRandom.current().nextInt(6) + digitos(6);
+        int suma = 0;
+        for (int i = 0; i < base.length(); i++) {
+            int producto = (base.charAt(i) - '0') * (i % 2 == 0 ? 2 : 1);
+            suma += producto > 9 ? producto - 9 : producto;
+        }
+        return registrar(base + (10 - suma % 10) % 10);
+    }
+
+    private String registrar(String identificacion) {
+        identificaciones.add(identificacion);
+        return identificacion;
     }
 
     public String correo(UUID cuenta) {
@@ -108,8 +122,8 @@ public final class EscenarioDeTramites {
         // Tablas de solo inserción: TRUNCATE es la única forma de limpiar la base desechable de pruebas.
         jdbc.execute("TRUNCATE TABLE auditoria, documento, revision");
         jdbc.update("delete from pasantia where periodo_id = ?", periodo);
-        for (String ruc : rucs) {
-            jdbc.update("delete from entidad_receptora where ruc = ?", ruc);
+        for (String identificacion : identificaciones) {
+            jdbc.update("delete from entidad_receptora where identificacion = ?", identificacion);
         }
         for (UUID cuenta : cuentas) {
             jdbc.update("delete from estudiante where usuario_id = ?", cuenta);

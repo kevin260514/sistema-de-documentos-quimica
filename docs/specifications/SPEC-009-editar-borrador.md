@@ -23,7 +23,7 @@ Devuelve `200` con el detalle:
 | `editable` | booleano | `true` solo en `BORRADOR`. |
 | `version` | entero | Se envía de vuelta al guardar. |
 | `periodo` | texto | Nombre del período académico. |
-| `entidad` | objeto o `null` | `ruc`, `nombre`, `direccion`, `contactoNombre`, `contactoCorreo`, `contactoTelefono`. |
+| `entidad` | objeto o `null` | `identificacion`, `nombre`, `direccion`, `contactoNombre`, `contactoCorreo`, `contactoTelefono`. |
 | `tutorEmpresarial`, `tutorAcademico` | texto o `null` | |
 | `fechaInicio`, `fechaFin` | fecha ISO o `null` | |
 | `horas` | entero o `null` | |
@@ -38,7 +38,7 @@ Reemplaza los datos editables. El cuerpo tiene `version` (obligatoria) y los cam
 | Campo | Validación |
 |---|---|
 | `version` | Obligatoria, mayor o igual a 0. |
-| `entidad` | Opcional. Si se envía, `ruc` (13 dígitos) y `nombre` (hasta 200) son obligatorios; `direccion` hasta 250, `contactoNombre` hasta 150, `contactoCorreo` correo válido hasta 150, `contactoTelefono` hasta 30. |
+| `entidad` | Opcional. Si se envía, `identificacion` (RUC o cédula, ver abajo) y `nombre` (hasta 200) son obligatorios; `direccion` hasta 250, `contactoNombre` hasta 150, `contactoCorreo` correo válido hasta 150, `contactoTelefono` hasta 30. |
 | `tutorEmpresarial`, `tutorAcademico` | Hasta 150 caracteres. |
 | `fechaInicio`, `fechaFin` | Si ambas existen, `fechaFin` debe ser posterior a `fechaInicio`. |
 | `horas` | Mayor que 0. |
@@ -55,16 +55,21 @@ Los textos se recortan y un texto vacío se guarda como `null`.
 
 ## Entidad receptora
 
-El estudiante escribe los datos de la entidad. El RUC la identifica:
+El estudiante escribe los datos de la entidad. Su identificación la distingue: el RUC (13 dígitos) o, si es una persona natural sin RUC, la cédula (10 dígitos).
 
-- Si no existe una entidad con ese RUC, se crea con los datos enviados.
+- Si no existe una entidad con esa identificación, se crea con los datos enviados.
 - Si ya existe, el trámite se asocia a ella y se conservan sus datos registrados. El estudiante no puede modificar una entidad compartida con otros trámites. El detalle devuelto muestra los datos registrados.
 
-La migración V10 hace único el RUC y valida su formato. Secretaría verifica la entidad al revisar la solicitud (T02/T03). La administración del catálogo queda para otra entrega.
+Validación (`IdentificacionEcuatoriana`):
+
+- Cédula y RUC de persona natural: provincia 01–24 o 30, tercer dígito menor que 6 y dígito verificador módulo 10. El RUC añade un establecimiento distinto de `000`.
+- RUC de sociedad (tercer dígito 9) o de entidad pública (6): provincia y establecimiento. No se comprueba su dígito verificador para no rechazar RUC reales.
+
+Un dato inválido responde `400` con el mensaje en `detail` y cada campo en `errores`. La migración V10 hizo único el RUC; V13 renombra la columna a `identificacion` y admite 10 o 13 dígitos. Secretaría verifica la entidad al revisar la solicitud (T02/T03). La administración del catálogo queda para otra entrega.
 
 ## Concurrencia y auditoría
 
-El guardado bloquea la fila del trámite (`SELECT … FOR UPDATE`), compara la `version` enviada y, si hay cambios, incrementa la versión y actualiza `actualizado_en`. La creación de la entidad usa `ON CONFLICT (ruc)` para que dos guardados simultáneos con el mismo RUC no la dupliquen.
+El guardado bloquea la fila del trámite (`SELECT … FOR UPDATE`), compara la `version` enviada y, si hay cambios, incrementa la versión y actualiza `actualizado_en`. La creación de la entidad usa `ON CONFLICT (identificacion)` para que dos guardados simultáneos con la misma identificación no la dupliquen.
 
 Cada guardado con cambios registra `EDITAR_BORRADOR` en `auditoria`, con rol efectivo `ESTUDIANTE`, en la misma transacción.
 
@@ -78,6 +83,6 @@ No se valida aún que las fechas caigan dentro del período (RN14/RN17) ni un m�
 2. Otro estudiante recibe `404` al consultar o guardar.
 3. Un guardado con versión anterior recibe `409 VERSION_DESACTUALIZADA` y no cambia datos.
 4. Un trámite fuera de `BORRADOR` recibe `409 TRAMITE_NO_EDITABLE`.
-5. Fechas invertidas, RUC inválido u horas no positivas reciben `400` sin cambios.
-6. Dos borradores con el mismo RUC comparten una sola entidad, sin modificarla.
+5. Fechas invertidas, RUC o cédula inválidos u horas no positivas reciben `400` sin cambios.
+6. Dos borradores con la misma identificación comparten una sola entidad, sin modificarla.
 7. Cada guardado con cambios deja un evento `EDITAR_BORRADOR`.

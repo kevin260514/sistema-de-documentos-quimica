@@ -87,15 +87,26 @@ class DetalleTramiteApiIntegrationTest extends JpaIntegrationTestSupport {
         String ruc = escenario.rucUnico();
         guardar(borrador, token, """
             {"version": 0,
-             "entidad": {"ruc": "%s", "nombre": "Laboratorio Andino", "contactoCorreo": "ana@andino.ec"},
+             "entidad": {"identificacion": "%s", "nombre": "Laboratorio Andino", "contactoCorreo": "ana@andino.ec"},
              "tutorEmpresarial": "Ing. Pérez", "fechaInicio": "2026-03-02", "fechaFin": "2026-06-30", "horas": 240}
             """.formatted(ruc))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.version").value(1))
             .andExpect(jsonPath("$.estado").value("BORRADOR"))
-            .andExpect(jsonPath("$.entidad.ruc").value(ruc))
+            .andExpect(jsonPath("$.entidad.identificacion").value(ruc))
             .andExpect(jsonPath("$.fechaInicio").value("2026-03-02"))
             .andExpect(jsonPath("$.horas").value(240));
+    }
+
+    @Test
+    void aceptaComoIdentificacionDeLaEntidadUnaCedula() throws Exception {
+        String cedula = escenario.cedulaUnica();
+
+        guardar(borrador, token, """
+            {"version": 0, "entidad": {"identificacion": "%s", "nombre": "Ana Ruiz, consultora"}}
+            """.formatted(cedula))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.entidad.identificacion").value(cedula));
     }
 
     @Test
@@ -114,8 +125,11 @@ class DetalleTramiteApiIntegrationTest extends JpaIntegrationTestSupport {
             {"version": 0, "fechaInicio": "2026-06-30", "fechaFin": "2026-03-02"}
             """).andExpect(status().isBadRequest());
         guardar(borrador, token, """
-            {"version": 0, "entidad": {"ruc": "123", "nombre": "Entidad"}}
-            """).andExpect(status().isBadRequest());
+            {"version": 0, "entidad": {"identificacion": "1712345670", "nombre": "Entidad"}}
+            """)
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("El RUC o la cédula de la entidad no es válido."))
+            .andExpect(jsonPath("$.errores[0].campo").value("entidad.identificacionValida"));
         guardar(borrador, token, "{\"version\": 0, \"horas\": 0}").andExpect(status().isBadRequest());
         guardar(borrador, token, "{}").andExpect(status().isBadRequest());
 

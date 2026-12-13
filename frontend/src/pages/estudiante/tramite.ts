@@ -2,7 +2,8 @@ import { api } from '../../api/client'
 import type { EstadoPasantia } from '../../types'
 
 export interface EntidadReceptora {
-  ruc: string
+  /** RUC (13 dígitos) o cédula (10 dígitos). */
+  identificacion: string
   nombre: string
   direccion: string | null
   contactoNombre: string | null

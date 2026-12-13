@@ -56,24 +56,24 @@ public class EditarBorrador {
             .single();
     }
 
-    /** Reutiliza la entidad con el mismo RUC sin modificarla; si no existe, la crea con los datos recibidos. */
+    /** Reutiliza la entidad con la misma identificación sin modificarla; si no existe, la crea con estos datos. */
     private UUID registrarEntidad(EntidadReceptora entidad) {
         jdbc.sql("""
                 INSERT INTO entidad_receptora
-                    (id, ruc, nombre, direccion, contacto_nombre, contacto_correo, contacto_telefono)
-                VALUES (gen_random_uuid(), :ruc, :nombre, :direccion, :contactoNombre, :contactoCorreo,
+                    (id, identificacion, nombre, direccion, contacto_nombre, contacto_correo, contacto_telefono)
+                VALUES (gen_random_uuid(), :identificacion, :nombre, :direccion, :contactoNombre, :contactoCorreo,
                         :contactoTelefono)
-                ON CONFLICT (ruc) DO NOTHING
+                ON CONFLICT (identificacion) DO NOTHING
                 """)
-            .param("ruc", entidad.ruc())
+            .param("identificacion", entidad.identificacion())
             .param("nombre", entidad.nombre())
             .param("direccion", entidad.direccion())
             .param("contactoNombre", entidad.contactoNombre())
             .param("contactoCorreo", entidad.contactoCorreo())
             .param("contactoTelefono", entidad.contactoTelefono())
             .update();
-        return jdbc.sql("SELECT id FROM entidad_receptora WHERE ruc = :ruc")
-            .param("ruc", entidad.ruc())
+        return jdbc.sql("SELECT id FROM entidad_receptora WHERE identificacion = :identificacion")
+            .param("identificacion", entidad.identificacion())
             .query(UUID.class)
             .single();
     }

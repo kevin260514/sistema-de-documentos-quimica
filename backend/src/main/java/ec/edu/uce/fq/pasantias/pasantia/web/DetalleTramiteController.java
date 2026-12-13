@@ -6,13 +6,13 @@ import ec.edu.uce.fq.pasantias.pasantia.DetalleTramite;
 import ec.edu.uce.fq.pasantias.pasantia.EditarBorrador;
 import ec.edu.uce.fq.pasantias.pasantia.EnviarSolicitud;
 import ec.edu.uce.fq.pasantias.pasantia.EntidadReceptora;
+import ec.edu.uce.fq.pasantias.pasantia.IdentificacionEcuatoriana;
 import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
@@ -99,7 +99,7 @@ public class DetalleTramiteController {
     public record EnvioSolicitud(@NotNull @PositiveOrZero Long version) {}
 
     public record EntidadSolicitud(
-        @NotBlank @Pattern(regexp = "[0-9]{13}", message = "El RUC debe tener 13 dígitos.") String ruc,
+        @NotBlank String identificacion,
         @NotBlank @Size(max = 200) String nombre,
         @Size(max = 250) String direccion,
         @Size(max = 150) String contactoNombre,
@@ -107,7 +107,14 @@ public class DetalleTramiteController {
         @Size(max = 30) String contactoTelefono
     ) {
         EntidadReceptora datos() {
-            return new EntidadReceptora(ruc, nombre, direccion, contactoNombre, contactoCorreo, contactoTelefono);
+            return new EntidadReceptora(identificacion, nombre, direccion, contactoNombre, contactoCorreo,
+                contactoTelefono);
+        }
+
+        @AssertTrue(message = "El RUC o la cédula de la entidad no es válido.")
+        public boolean isIdentificacionValida() {
+            return identificacion == null || identificacion.isBlank()
+                || IdentificacionEcuatoriana.esValida(identificacion.strip());
         }
     }
 }

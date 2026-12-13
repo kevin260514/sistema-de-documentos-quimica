@@ -36,7 +36,7 @@ public class ConsultaDetalleTramite {
     private Optional<DetalleTramite> consultar(String condicion, UUID tramite, Map<String, ?> parametros) {
         return jdbc.sql("""
                 SELECT p.id, p.estado, p.version, pa.nombre AS periodo, p.entidad_id,
-                       e.ruc, e.nombre, e.direccion, e.contacto_nombre, e.contacto_correo, e.contacto_telefono,
+                       e.identificacion, e.nombre, e.direccion, e.contacto_nombre, e.contacto_correo, e.contacto_telefono,
                        p.tutor_empresarial, p.tutor_academico, p.fecha_inicio, p.fecha_fin, p.horas,
                        p.enviada_en, p.actualizado_en
                 FROM pasantia p
@@ -77,7 +77,7 @@ public class ConsultaDetalleTramite {
         if (rs.getObject("entidad_id") == null) {
             return null;
         }
-        return new EntidadReceptora(rs.getString("ruc"), rs.getString("nombre"), rs.getString("direccion"),
+        return new EntidadReceptora(rs.getString("identificacion"), rs.getString("nombre"), rs.getString("direccion"),
             rs.getString("contacto_nombre"), rs.getString("contacto_correo"), rs.getString("contacto_telefono"));
     }
 }

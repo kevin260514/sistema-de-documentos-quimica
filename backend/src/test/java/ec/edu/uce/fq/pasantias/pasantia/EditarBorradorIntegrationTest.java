@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-/** Reglas de SPEC-009 sobre PostgreSQL: propiedad, versión, estado, entidad por RUC y auditoría. */
+/** Reglas de SPEC-009 sobre PostgreSQL: propiedad, versión, estado, entidad por identificación y auditoría. */
 class EditarBorradorIntegrationTest extends JpaIntegrationTestSupport {
 
     private static final LocalDate INICIO = LocalDate.of(2026, 3, 2);
@@ -111,7 +111,7 @@ class EditarBorradorIntegrationTest extends JpaIntegrationTestSupport {
     }
 
     @Test
-    void reutilizaLaEntidadConElMismoRucSinModificarla() {
+    void reutilizaLaEntidadConLaMismaIdentificacionSinModificarla() {
         String ruc = escenario.rucUnico();
         editarBorrador.ejecutar(cuenta, borrador, 0,
             new DatosBorrador(new EntidadReceptora(ruc, "Nombre registrado", null, null, null, null),
@@ -124,7 +124,7 @@ class EditarBorradorIntegrationTest extends JpaIntegrationTestSupport {
                 null, null, null, null, null));
 
         assertThat(otro.entidad().nombre()).isEqualTo("Nombre registrado");
-        assertThat(jdbc.queryForObject("select count(*) from entidad_receptora where ruc = ?", Integer.class, ruc))
+        assertThat(jdbc.queryForObject("select count(*) from entidad_receptora where identificacion = ?", Integer.class, ruc))
             .isEqualTo(1);
     }
 
