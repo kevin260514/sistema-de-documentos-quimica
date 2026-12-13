@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { EnlaceAvisos } from '../components/EnlaceAvisos'
 
 export function MainLayout() {
   const { usuario, logout } = useAuth()
@@ -30,6 +31,7 @@ export function MainLayout() {
           </h1>
           {usuario && (
             <div className="flex items-center gap-3 text-sm">
+              {!usuario.debeCambiarPassword && <EnlaceAvisos />}
               <span className="text-slate-600">
                 {usuario.roles.join(' · ')}
               </span>
