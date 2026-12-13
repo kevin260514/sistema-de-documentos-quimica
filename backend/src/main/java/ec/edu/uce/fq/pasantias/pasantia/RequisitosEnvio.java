@@ -22,15 +22,28 @@ public class RequisitosEnvio {
     /** Textos para el estudiante, en el orden del formulario. Vacía si el borrador puede enviarse. */
     public List<String> faltantes(UUID tramite) {
         DatosRegistrados datos = datosRegistrados(tramite);
-        List<String> faltantes = new ArrayList<>();
-        agregarSi(!datos.entidad(), "Entidad receptora", faltantes);
-        agregarSi(!datos.tutorEmpresarial(), "Tutor empresarial", faltantes);
-        agregarSi(!datos.fechaInicio(), "Fecha de inicio", faltantes);
-        agregarSi(!datos.fechaFin(), "Fecha de fin", faltantes);
-        agregarSi(!datos.horas(), "Horas", faltantes);
+        List<String> faltantes = new ArrayList<>(datosFaltantes(datos.entidad(), datos.tutorEmpresarial(),
+            datos.fechaInicio(), datos.fechaFin(), datos.horas()));
         faltantes.addAll(documentosObligatoriosPendientes(tramite));
         agregarSi(!datos.periodoActivo(), "El período académico del trámite ya no está activo", faltantes);
         return List.copyOf(faltantes);
+    }
+
+    /** Datos obligatorios ausentes de unos datos que aún no se guardan; misma regla y textos que el envío. */
+    static List<String> datosFaltantes(DatosBorrador datos) {
+        return datosFaltantes(datos.entidad() != null, datos.tutorEmpresarial() != null, datos.fechaInicio() != null,
+            datos.fechaFin() != null, datos.horas() != null);
+    }
+
+    private static List<String> datosFaltantes(boolean entidad, boolean tutorEmpresarial, boolean fechaInicio,
+                                               boolean fechaFin, boolean horas) {
+        List<String> faltantes = new ArrayList<>();
+        agregarSi(!entidad, "Entidad receptora", faltantes);
+        agregarSi(!tutorEmpresarial, "Tutor empresarial", faltantes);
+        agregarSi(!fechaInicio, "Fecha de inicio", faltantes);
+        agregarSi(!fechaFin, "Fecha de fin", faltantes);
+        agregarSi(!horas, "Horas", faltantes);
+        return faltantes;
     }
 
     private DatosRegistrados datosRegistrados(UUID tramite) {

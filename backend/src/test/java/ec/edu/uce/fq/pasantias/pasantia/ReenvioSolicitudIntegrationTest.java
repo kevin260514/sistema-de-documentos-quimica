@@ -28,10 +28,11 @@ class ReenvioSolicitudIntegrationTest extends JpaIntegrationTestSupport {
 
     private UUID cuenta;
     private UUID tramite;
+    private EscenarioDeTramites escenario;
 
     @BeforeEach
     void prepararTramiteObservado() {
-        var escenario = new EscenarioDeTramites(jdbc, passwordEncoder);
+        escenario = new EscenarioDeTramites(jdbc, passwordEncoder);
         cuenta = escenario.nuevoEstudiante();
         tramite = escenario.borradorDe(cuenta);
         escenario.marcarObservado(tramite, escenario.nuevaCuenta("SECRETARIO"), OBSERVACION);
@@ -68,16 +69,28 @@ class ReenvioSolicitudIntegrationTest extends JpaIntegrationTestSupport {
     }
 
     @Test
-    void unReenvioIncompletoNoCambiaElEstado() {
+    void alCorregirNoSePuedenVaciarDatosObligatorios() {
         DetalleTramite observado = consulta.buscar(cuenta, tramite).orElseThrow();
-        DetalleTramite sinHoras = editarBorrador.ejecutar(cuenta, tramite, observado.version(),
-            new DatosBorrador(observado.entidad(), observado.tutorEmpresarial(), null, observado.fechaInicio(),
-                observado.fechaFin(), null));
-        assertThat(sinHoras.faltantesParaEnviar()).containsExactly("Horas");
+        DatosBorrador sinHoras = new DatosBorrador(observado.entidad(), observado.tutorEmpresarial(), null,
+            observado.fechaInicio(), observado.fechaFin(), null);
 
-        assertThatThrownBy(() -> enviarSolicitud.ejecutar(cuenta, tramite, sinHoras.version()))
+        assertThatThrownBy(() -> editarBorrador.ejecutar(cuenta, tramite, observado.version(), sinHoras))
             .isInstanceOfSatisfying(SolicitudIncompletaException.class,
                 error -> assertThat(error.getFaltantes()).containsExactly("Horas"));
+        DetalleTramite despues = consulta.buscar(cuenta, tramite).orElseThrow();
+        assertThat(despues.horas()).isEqualTo(observado.horas());
+        assertThat(despues.version()).isEqualTo(observado.version());
+    }
+
+    @Test
+    void unReenvioIncompletoNoCambiaElEstado() {
+        escenario.desactivarPeriodo();
+        long version = consulta.buscar(cuenta, tramite).orElseThrow().version();
+
+        assertThatThrownBy(() -> enviarSolicitud.ejecutar(cuenta, tramite, version))
+            .isInstanceOfSatisfying(SolicitudIncompletaException.class,
+                error -> assertThat(error.getFaltantes())
+                    .containsExactly("El período académico del trámite ya no está activo"));
         assertThat(jdbc.queryForObject("select estado from pasantia where id = ?", String.class, tramite))
             .isEqualTo("OBSERVADA");
     }

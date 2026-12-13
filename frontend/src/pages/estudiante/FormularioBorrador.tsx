@@ -114,7 +114,9 @@ export function FormularioBorrador({ tramite, alGuardar, alEditar, alRecargar }:
         </fieldset>
 
         <p className="text-sm text-slate-600">
-          Puedes guardar aunque falten datos y continuar después.
+          {tramite.estado === 'BORRADOR'
+            ? 'Puedes guardar aunque falten datos y continuar después.'
+            : 'Al corregir la solicitud, los datos obligatorios no pueden quedar vacíos.'}
         </p>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <div className="flex flex-wrap gap-2">
@@ -172,7 +174,7 @@ function leerEntidad(texto: (nombre: string) => string | null): EntidadReceptora
 
 function mensajeDeError(error: unknown): string {
   if (!(error instanceof ApiError)) return 'No pudimos guardar el borrador. Inténtalo de nuevo.'
-  // 400, 404 y 409 traen en "detail" un mensaje pensado para el estudiante.
-  if ([400, 404, 409].includes(error.status)) return error.message
+  // 400, 404, 409 y 422 traen en "detail" un mensaje pensado para el estudiante.
+  if ([400, 404, 409, 422].includes(error.status)) return error.message
   return 'No pudimos guardar el borrador. Inténtalo de nuevo.'
 }

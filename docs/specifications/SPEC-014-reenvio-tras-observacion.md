@@ -22,5 +22,6 @@ Cuando Secretaría observa una solicitud (T03), el estudiante la corrige y la vu
 
 1. Un trámite observado se puede editar y recibir documentos nuevos; uno enviado o aprobado responde `409`.
 2. Reenviar un trámite observado y completo lo deja en `ENVIADA` con un `enviadaEn` nuevo y la auditoría `REENVIAR_SOLICITUD`; vuelve a aparecer en la bandeja de Secretaría.
-3. Un reenvío incompleto responde `422` con sus faltantes y no cambia el estado.
+3. Un reenvío incompleto (por ejemplo, con el período ya inactivo) responde `422` con sus faltantes y no cambia el estado.
 4. El detalle de un trámite observado muestra el comentario de Secretaría; tras el reenvío, `observacion` vuelve a `null`.
+5. Al corregir, guardar un dato obligatorio vacío (entidad, tutor empresarial, fechas u horas) responde `422` con los faltantes y no modifica el trámite: fuera de `BORRADOR` la base exige datos completos (`ck_pasantia_completa`). La lista de obligatorios es la misma del envío (`RequisitosEnvio`).

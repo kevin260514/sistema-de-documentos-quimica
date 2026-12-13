@@ -181,6 +181,10 @@ class DetalleTramiteApiIntegrationTest extends JpaIntegrationTestSupport {
             .andExpect(jsonPath("$.estado").value("OBSERVADA"))
             .andExpect(jsonPath("$.editable").value(true))
             .andExpect(jsonPath("$.observacion").value("Falta la firma del tutor."));
+        guardar(borrador, token, "{\"version\": 0}")
+            .andExpect(status().is(422))
+            .andExpect(jsonPath("$.faltantes.length()").value(5))
+            .andExpect(jsonPath("$.faltantes[0]").value("Entidad receptora"));
 
         enviar("{\"version\": 0}")
             .andExpect(status().isOk())
