@@ -20,16 +20,19 @@ export interface SessionResponse extends Usuario {
 // Debe coincidir con el enum Etapa del backend.
 export type Etapa = 'SOLICITUD' | 'EVIDENCIAS'
 
-// Debe coincidir con el enum EstadoPasantia del backend.
-export type EstadoPasantia =
-  | 'BORRADOR'
-  | 'ENVIADA'
-  | 'OBSERVADA'
-  | 'APROBADA'
-  | 'EVIDENCIAS_ENVIADAS'
-  | 'EVIDENCIAS_OBSERVADAS'
-  | 'EVIDENCIAS_APROBADAS'
-  | 'AVAL_PENDIENTE_FIRMA'
-  | 'FINALIZADA'
-  | 'VENCIDA'
-  | 'CANCELADA'
+// Debe coincidir con el enum EstadoPasantia del backend, en el orden del flujo.
+export const ESTADOS_PASANTIA = [
+  'BORRADOR',
+  'ENVIADA',
+  'OBSERVADA',
+  'APROBADA',
+  'EVIDENCIAS_ENVIADAS',
+  'EVIDENCIAS_OBSERVADAS',
+  'EVIDENCIAS_APROBADAS',
+  'AVAL_PENDIENTE_FIRMA',
+  'FINALIZADA',
+  'VENCIDA',
+  'CANCELADA',
+] as const
+
+export type EstadoPasantia = (typeof ESTADOS_PASANTIA)[number]

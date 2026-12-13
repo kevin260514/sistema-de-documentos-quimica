@@ -1,4 +1,5 @@
 import { api } from '../../api/client'
+import type { EstadoPasantia } from '../../types'
 import { rutaExpediente, type Decision, type Expediente } from '../expediente/expediente'
 
 export const BASE_SECRETARIA = '/secretaria/solicitudes'
@@ -34,6 +35,55 @@ export const claveBandeja = (pagina: number) => ['bandeja-secretaria', pagina] a
 
 export function listarPendientes(pagina: number, signal?: AbortSignal) {
   return api.get<PaginaSolicitudes>(`${BASE_SECRETARIA}?page=${pagina}&size=20`, signal)
+}
+
+export interface FiltroTramites {
+  texto: string
+  estado: EstadoPasantia | ''
+  periodo: string
+}
+
+export interface TramiteEncontrado {
+  id: string
+  estado: EstadoPasantia
+  estudiante: string
+  cedula: string
+  carrera: string
+  periodo: string
+  entidad: string | null
+  enviadaEn: string
+  actualizadoEn: string
+}
+
+export interface PaginaTramites {
+  tramites: TramiteEncontrado[]
+  pagina: number
+  haySiguiente: boolean
+}
+
+export interface Periodo {
+  id: string
+  nombre: string
+}
+
+/** Solo los filtros con valor, con los mismos nombres que la API. */
+export function parametrosDeFiltro(filtro: FiltroTramites) {
+  const parametros = new URLSearchParams()
+  for (const [clave, valor] of Object.entries(filtro)) {
+    if (valor.trim()) parametros.set(clave, valor.trim())
+  }
+  return parametros
+}
+
+export function buscarTramites(filtro: FiltroTramites, pagina: number, signal?: AbortSignal) {
+  const parametros = parametrosDeFiltro(filtro)
+  parametros.set('page', String(pagina))
+  parametros.set('size', '20')
+  return api.get<PaginaTramites>(`/secretaria/tramites?${parametros}`, signal)
+}
+
+export function listarPeriodos(signal?: AbortSignal) {
+  return api.get<Periodo[]>('/secretaria/periodos', signal)
 }
 
 export function revisarSolicitud(id: string, version: number, decision: Decision, comentario: string) {

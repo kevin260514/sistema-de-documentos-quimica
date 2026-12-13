@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { boton } from '../../components/estilos'
 import { formatoFechaHora } from '../../components/formato'
 import { claveBandejaAvales, listarAvalesPendientes } from './avales'
+import { Paginacion } from '../../components/Paginacion'
 
 /** Avales que esperan la firma del Subdecanato, el más antiguo primero (SPEC-016). */
 export function AvalesPendientesPage() {
@@ -65,13 +66,9 @@ export function AvalesPendientesPage() {
           </table>
         </div>
       )}
-      {bandeja.data && (pagina > 0 || bandeja.data.haySiguiente) && (
-        <nav aria-label="Páginas de avales" className="flex gap-2">
-          <button className={boton} disabled={pagina === 0} onClick={() => setPagina(pagina - 1)}>Anterior</button>
-          <button className={boton} disabled={!bandeja.data.haySiguiente} onClick={() => setPagina(pagina + 1)}>
-            Siguiente
-          </button>
-        </nav>
+      {bandeja.data && (
+        <Paginacion etiqueta="Páginas de avales" pagina={pagina} haySiguiente={bandeja.data.haySiguiente}
+          alCambiar={setPagina} />
       )}
     </section>
   )

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
+import { Paginacion } from '../../components/Paginacion'
 
 interface PaginaHistorial {
   eventos: {
@@ -76,12 +77,8 @@ export function HistorialCuenta({ administradorId, id }: { administradorId: stri
               </li>
             ))}
           </ol>
-          <nav aria-label="Páginas del historial" className="flex items-center gap-3">
-            <button className={boton} type="button" disabled={pagina === 0} onClick={() => setPagina(pagina - 1)}>Anterior</button>
-            <span>Página {historial.data.pagina + 1}</span>
-            <button className={boton} type="button" disabled={!historial.data.haySiguiente}
-              onClick={() => setPagina(pagina + 1)}>Siguiente</button>
-          </nav>
+          <Paginacion etiqueta="Páginas del historial" pagina={pagina} haySiguiente={historial.data.haySiguiente}
+            alCambiar={setPagina} />
         </>
       )}
     </section>
