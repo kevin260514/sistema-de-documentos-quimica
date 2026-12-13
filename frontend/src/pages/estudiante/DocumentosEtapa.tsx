@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../api/client'
+import type { Etapa } from '../../types'
 import { DatosDocumento } from '../../components/DatosDocumento'
 import { boton } from '../../components/estilos'
 import {
@@ -10,21 +11,29 @@ import {
 import { claveTramite } from './tramite'
 
 
+const TITULOS: Record<Etapa, string> = {
+  SOLICITUD: 'Documentos de la solicitud',
+  EVIDENCIAS: 'Evidencias de la pasantía',
+}
+
 interface Props {
   tramite: string
+  etapa: Etapa
   editable: boolean
 }
 
-export function DocumentosSolicitud({ tramite, editable }: Props) {
+/** Documentos de una etapa del trámite; se pueden subir solo si es la etapa editable. */
+export function DocumentosEtapa({ tramite, etapa, editable }: Props) {
   const requisitos = useQuery({
-    queryKey: claveDocumentos(tramite),
-    queryFn: ({ signal }) => obtenerRequisitos(tramite, signal),
+    queryKey: claveDocumentos(tramite, etapa),
+    queryFn: ({ signal }) => obtenerRequisitos(tramite, etapa, signal),
   })
+  const titulo = `titulo-documentos-${etapa.toLowerCase()}`
 
   return (
-    <section aria-labelledby="titulo-documentos" className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <section aria-labelledby={titulo} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
       <div>
-        <h3 id="titulo-documentos" className="font-semibold">Documentos de la solicitud</h3>
+        <h3 id={titulo} className="font-semibold">{TITULOS[etapa]}</h3>
         {editable && (
           <p className="text-sm text-slate-600">
             Sube cada documento en PDF de hasta {MAXIMO_MB} MB. Si lo subes de nuevo, se guarda como una versión nueva.
@@ -41,7 +50,8 @@ export function DocumentosSolicitud({ tramite, editable }: Props) {
       {requisitos.data && (
         <ul className="divide-y divide-slate-200">
           {requisitos.data.map((requisito) => (
-            <FilaRequisito key={requisito.tipo} tramite={tramite} requisito={requisito} editable={editable} />
+            <FilaRequisito key={requisito.tipo} tramite={tramite} etapa={etapa} requisito={requisito}
+              editable={editable} />
           ))}
         </ul>
       )}
@@ -49,14 +59,14 @@ export function DocumentosSolicitud({ tramite, editable }: Props) {
   )
 }
 
-function FilaRequisito({ tramite, requisito, editable }: Props & { requisito: Requisito }) {
+function FilaRequisito({ tramite, etapa, requisito, editable }: Props & { requisito: Requisito }) {
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
   const subida = useMutation({
     mutationFn: (archivo: File) => subirDocumento(tramite, requisito.tipo, archivo),
     // El detalle también cambia: los documentos obligatorios cuentan para poder enviar.
     onSuccess: () => Promise.all([
-      queryClient.invalidateQueries({ queryKey: claveDocumentos(tramite) }),
+      queryClient.invalidateQueries({ queryKey: claveDocumentos(tramite, etapa) }),
       queryClient.invalidateQueries({ queryKey: claveTramite(tramite) }),
     ]),
     onError: (e) => setError(e instanceof ApiError && e.status !== 500 ? e.message : 'No pudimos subir el documento.'),

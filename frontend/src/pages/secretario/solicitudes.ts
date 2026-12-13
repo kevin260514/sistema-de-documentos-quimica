@@ -1,5 +1,6 @@
 import { api } from '../../api/client'
 import { descargarArchivo } from '../../api/descargas'
+import type { Etapa } from '../../types'
 import type { DocumentoSubido, Requisito } from '../estudiante/documentos'
 import type { DetalleTramite } from '../estudiante/tramite'
 
@@ -7,11 +8,13 @@ export type Decision = 'APROBADO' | 'OBSERVADO'
 
 export interface SolicitudPendiente {
   id: string
+  etapa: Etapa
   estudiante: string
   cedula: string
   carrera: string
   periodo: string
   entidad: string | null
+  /** Fecha del último envío de la etapa en revisión. */
   enviadaEn: string
 }
 
@@ -22,7 +25,7 @@ export interface PaginaSolicitudes {
 }
 
 export interface RevisionRegistrada {
-  etapa: string
+  etapa: Etapa
   decision: Decision
   comentario: string | null
   fecha: string
@@ -31,8 +34,12 @@ export interface RevisionRegistrada {
 
 export interface Expediente {
   tramite: DetalleTramite
+  /** Etapa que Secretaría puede decidir ahora; null si ninguna. */
+  etapaEnRevision: Etapa | null
   estudiante: { nombres: string; apellidos: string; cedula: string; correo: string; carrera: string; nivel: number }
   documentos: Requisito[]
+  /** Vacía mientras el trámite sigue en la etapa de solicitud. */
+  evidencias: Requisito[]
   revisiones: RevisionRegistrada[]
 }
 

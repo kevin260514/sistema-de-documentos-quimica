@@ -17,6 +17,9 @@ export interface SessionResponse extends Usuario {
   expiresAt: string
 }
 
+// Debe coincidir con el enum Etapa del backend.
+export type Etapa = 'SOLICITUD' | 'EVIDENCIAS'
+
 // Debe coincidir con el enum EstadoPasantia del backend.
 export type EstadoPasantia =
   | 'BORRADOR'

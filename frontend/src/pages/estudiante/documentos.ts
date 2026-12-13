@@ -1,5 +1,6 @@
 import { api } from '../../api/client'
 import { descargarArchivo } from '../../api/descargas'
+import type { Etapa } from '../../types'
 
 /** Debe coincidir con MAX_ARCHIVO_MB del backend, que es quien lo hace cumplir. */
 export const MAXIMO_MB = 10
@@ -21,10 +22,12 @@ export interface Requisito {
 
 const base = (tramite: string) => `/pasantias/mias/${encodeURIComponent(tramite)}/documentos`
 
-export const claveDocumentos = (tramite: string) => ['documentos', tramite] as const
+/** Sin etapa sirve para invalidar los documentos de todas las etapas del trámite. */
+export const claveDocumentos = (tramite: string, etapa?: Etapa) =>
+  (etapa ? ['documentos', tramite, etapa] : ['documentos', tramite]) as readonly string[]
 
-export function obtenerRequisitos(tramite: string, signal?: AbortSignal) {
-  return api.get<Requisito[]>(base(tramite), signal)
+export function obtenerRequisitos(tramite: string, etapa: Etapa, signal?: AbortSignal) {
+  return api.get<Requisito[]>(`${base(tramite)}?etapa=${etapa}`, signal)
 }
 
 export function subirDocumento(tramite: string, tipo: string, archivo: File) {

@@ -2,18 +2,25 @@ import { useState, type FormEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { ApiError } from '../../api/client'
 import { boton, campo } from '../../components/estilos'
+import type { Etapa } from '../../types'
 import { revisarSolicitud, type Decision, type Expediente } from './solicitudes'
 
 const MAX_COMENTARIO = 2000
 
+const OBJETO: Record<Etapa, string> = { SOLICITUD: 'la solicitud', EVIDENCIAS: 'las evidencias' }
+
 interface Props {
   expediente: Expediente
+  etapa: Etapa
   alDecidir: (actualizado: Expediente) => void
   alRecargar: () => void
 }
 
-/** Aprobar u observar (T02/T03). Observar exige comentario: es lo que el estudiante leerá para corregir. */
-export function DecisionSolicitud({ expediente, alDecidir, alRecargar }: Props) {
+/**
+ * Aprobar u observar la etapa en revisión (T02/T03 o T08/T09). Observar exige comentario: es lo que el estudiante
+ * leerá para corregir.
+ */
+export function DecisionSolicitud({ expediente, etapa, alDecidir, alRecargar }: Props) {
   const [decision, setDecision] = useState<Decision | null>(null)
   const [comentario, setComentario] = useState('')
   const [aviso, setAviso] = useState<string | null>(null)
@@ -28,7 +35,7 @@ export function DecisionSolicitud({ expediente, alDecidir, alRecargar }: Props) 
 
   function registrar(event: FormEvent) {
     event.preventDefault()
-    if (!decision) return setAviso('Elige si apruebas u observas la solicitud.')
+    if (!decision) return setAviso(`Elige si apruebas u observas ${OBJETO[etapa]}.`)
     if (decision === 'OBSERVADO' && !comentario.trim()) return setAviso('Escribe qué debe corregir el estudiante.')
     setAviso(null)
     revision.mutate()
@@ -37,9 +44,9 @@ export function DecisionSolicitud({ expediente, alDecidir, alRecargar }: Props) 
   return (
     <form onSubmit={registrar} aria-labelledby="titulo-decision"
       className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-      <h3 id="titulo-decision" className="font-semibold">Decisión</h3>
+      <h3 id="titulo-decision" className="font-semibold">Decisión sobre {OBJETO[etapa]}</h3>
       <fieldset disabled={revision.isPending} className="space-y-3">
-        <legend className="sr-only">Decisión sobre la solicitud</legend>
+        <legend className="sr-only">Decisión sobre {OBJETO[etapa]}</legend>
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2">
             <input type="radio" name="decision" checked={decision === 'APROBADO'} onChange={() => setDecision('APROBADO')} />

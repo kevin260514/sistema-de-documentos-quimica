@@ -3,9 +3,10 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { boton } from '../../components/estilos'
 import { formatoFechaHora } from '../../components/formato'
+import { nombreEtapa } from '../estudiante/tramite'
 import { claveBandeja, listarPendientes } from './solicitudes'
 
-/** Solicitudes enviadas que esperan decisión, la más antigua primero (SPEC-012). */
+/** Solicitudes y evidencias enviadas que esperan decisión, el envío más antiguo primero (SPEC-012, SPEC-015). */
 export function BandejaPage() {
   const [pagina, setPagina] = useState(0)
   const bandeja = useQuery({
@@ -18,7 +19,9 @@ export function BandejaPage() {
     <section className="space-y-4">
       <header>
         <h2 className="text-xl font-semibold">Bandeja de revisión</h2>
-        <p className="text-sm text-slate-600">Solicitudes enviadas por los estudiantes, la más antigua primero.</p>
+        <p className="text-sm text-slate-600">
+          Solicitudes y evidencias enviadas por los estudiantes, el envío más antiguo primero.
+        </p>
       </header>
       {bandeja.isPending && <p role="status">Cargando solicitudes…</p>}
       {bandeja.isError && (
@@ -28,7 +31,7 @@ export function BandejaPage() {
         </div>
       )}
       {bandeja.data && bandeja.data.solicitudes.length === 0 && (
-        <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm">No hay solicitudes pendientes.</p>
+        <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm">No hay nada pendiente de revisión.</p>
       )}
       {bandeja.data && bandeja.data.solicitudes.length > 0 && (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
@@ -36,6 +39,7 @@ export function BandejaPage() {
             <thead className="border-b border-slate-200 text-slate-600">
               <tr>
                 <th scope="col" className="px-4 py-2 font-medium">Estudiante</th>
+                <th scope="col" className="px-4 py-2 font-medium">Etapa</th>
                 <th scope="col" className="px-4 py-2 font-medium">Carrera</th>
                 <th scope="col" className="px-4 py-2 font-medium">Entidad</th>
                 <th scope="col" className="px-4 py-2 font-medium">Enviada</th>
@@ -49,6 +53,7 @@ export function BandejaPage() {
                     <span className="font-medium">{solicitud.estudiante}</span>
                     <span className="block text-slate-600">{solicitud.cedula}</span>
                   </td>
+                  <td className="px-4 py-2">{nombreEtapa(solicitud.etapa)}</td>
                   <td className="px-4 py-2">{solicitud.carrera}</td>
                   <td className="px-4 py-2">{solicitud.entidad ?? '—'}</td>
                   <td className="px-4 py-2">{formatoFechaHora(solicitud.enviadaEn)}</td>
