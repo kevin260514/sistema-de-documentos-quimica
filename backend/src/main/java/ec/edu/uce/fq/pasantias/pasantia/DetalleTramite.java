@@ -8,16 +8,18 @@ import java.util.UUID;
 /**
  * Vista del trámite para su dueño.
  * <ul>
- *   <li>{@code editable}: el estudiante puede cambiar datos y documentos (borrador u observado).</li>
+ *   <li>{@code editable}: el estudiante puede cambiar los datos de la solicitud (borrador u observada).</li>
+ *   <li>{@code etapaEditable}: etapa cuyos documentos puede subir y enviar; {@code null} si ninguna.</li>
  *   <li>{@code version}: se devuelve al guardar o enviar para detectar cambios concurrentes.</li>
  *   <li>{@code observacion}: comentario vigente de Secretaría si el trámite está observado.</li>
- *   <li>{@code faltantesParaEnviar}: lo que impide enviar un trámite editable; vacío en otro caso.</li>
+ *   <li>{@code faltantesParaEnviar}: lo que impide enviar la etapa editable; vacío si no hay ninguna.</li>
  * </ul>
  */
 public record DetalleTramite(
     UUID id,
     String estado,
     boolean editable,
+    Etapa etapaEditable,
     long version,
     String periodo,
     EntidadReceptora entidad,
@@ -36,7 +38,7 @@ public record DetalleTramite(
     }
 
     DetalleTramite conFaltantes(List<String> faltantes) {
-        return new DetalleTramite(id, estado, editable, version, periodo, entidad, tutorEmpresarial, tutorAcademico,
-            fechaInicio, fechaFin, horas, enviadaEn, actualizadoEn, observacion, faltantes);
+        return new DetalleTramite(id, estado, editable, etapaEditable, version, periodo, entidad, tutorEmpresarial,
+            tutorAcademico, fechaInicio, fechaFin, horas, enviadaEn, actualizadoEn, observacion, faltantes);
     }
 }

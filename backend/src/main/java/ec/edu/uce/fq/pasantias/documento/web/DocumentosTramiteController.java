@@ -4,6 +4,7 @@ import ec.edu.uce.fq.pasantias.documento.CargaDocumentos;
 import ec.edu.uce.fq.pasantias.documento.ConsultaDocumentos;
 import ec.edu.uce.fq.pasantias.documento.DocumentoSubido;
 import ec.edu.uce.fq.pasantias.documento.Requisito;
+import ec.edu.uce.fq.pasantias.pasantia.Etapa;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-/** Documentos de la solicitud del trámite propio (SPEC-010). */
+/** Documentos de cada etapa del trámite propio (SPEC-010, SPEC-015). */
 @RestController
 public class DocumentosTramiteController {
 
@@ -38,10 +39,13 @@ public class DocumentosTramiteController {
     }
 
     @GetMapping(BASE)
-    public ResponseEntity<List<Requisito>> requisitos(@AuthenticationPrincipal Jwt jwt,
-                                                      @PathVariable("tramite") UUID tramite) {
+    public ResponseEntity<List<Requisito>> requisitos(
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable("tramite") UUID tramite,
+        @RequestParam(name = "etapa", defaultValue = "SOLICITUD") Etapa etapa
+    ) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-            .body(consulta.requisitosDeSolicitud(usuario(jwt), tramite));
+            .body(consulta.requisitos(usuario(jwt), tramite, etapa));
     }
 
     @PostMapping(BASE + "/{tipo}")

@@ -1,8 +1,11 @@
 package ec.edu.uce.fq.pasantias.revision;
 
 import ec.edu.uce.fq.pasantias.documento.ConsultaDocumentos;
+import ec.edu.uce.fq.pasantias.documento.Requisito;
 import ec.edu.uce.fq.pasantias.pasantia.ConsultaDetalleTramite;
 import ec.edu.uce.fq.pasantias.pasantia.DetalleTramite;
+import ec.edu.uce.fq.pasantias.pasantia.EstadoPasantia;
+import ec.edu.uce.fq.pasantias.pasantia.Etapa;
 import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
 import ec.edu.uce.fq.pasantias.revision.Expediente.Estudiante;
 import ec.edu.uce.fq.pasantias.revision.Expediente.RevisionRegistrada;
@@ -12,7 +15,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
-/** Expediente de un trámite enviado para Secretaría. Los borradores no se encuentran (SPEC-012). */
+/** Expediente de un trámite enviado para Secretaría. Los borradores no se encuentran (SPEC-012, SPEC-015). */
 @Service
 public class ConsultaExpediente {
 
@@ -28,8 +31,12 @@ public class ConsultaExpediente {
 
     public Expediente buscar(UUID tramite) {
         DetalleTramite detalle = detalles.buscarEnviado(tramite).orElseThrow(TramiteNoEncontradoException::new);
-        return new Expediente(detalle, estudiante(tramite), documentos.requisitosDeSolicitud(tramite),
-            revisiones(tramite));
+        EstadoPasantia estado = EstadoPasantia.valueOf(detalle.estado());
+        List<Requisito> evidencias = Etapa.SOLICITUD.enCurso(estado)
+            ? List.of()
+            : documentos.requisitos(tramite, Etapa.EVIDENCIAS);
+        return new Expediente(detalle, estado.etapaEnRevision().orElse(null), estudiante(tramite),
+            documentos.requisitos(tramite, Etapa.SOLICITUD), evidencias, revisiones(tramite));
     }
 
     private Estudiante estudiante(UUID tramite) {

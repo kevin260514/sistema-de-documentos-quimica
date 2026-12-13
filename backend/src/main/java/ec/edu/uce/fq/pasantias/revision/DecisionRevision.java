@@ -1,27 +1,26 @@
 package ec.edu.uce.fq.pasantias.revision;
 
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites.Accion;
+import ec.edu.uce.fq.pasantias.pasantia.Etapa;
 import ec.edu.uce.fq.pasantias.pasantia.EstadoPasantia;
 
-/** Decisión de Secretaría sobre una solicitud: T02 (aprobar) o T03 (observar). Coincide con revision.decision. */
+/**
+ * Decisión de Secretaría sobre la etapa en revisión: T02/T03 para la solicitud y T08/T09 para las evidencias.
+ * Coincide con revision.decision.
+ */
 public enum DecisionRevision {
-    APROBADO(EstadoPasantia.APROBADA, Accion.APROBAR_SOLICITUD),
-    OBSERVADO(EstadoPasantia.OBSERVADA, Accion.OBSERVAR_SOLICITUD);
+    APROBADO,
+    OBSERVADO;
 
-    private final EstadoPasantia destino;
-    private final Accion accion;
-
-    DecisionRevision(EstadoPasantia destino, Accion accion) {
-        this.destino = destino;
-        this.accion = accion;
+    public EstadoPasantia destino(Etapa etapa) {
+        return this == APROBADO ? etapa.aprobada() : etapa.observada();
     }
 
-    public EstadoPasantia destino() {
-        return destino;
-    }
-
-    public Accion accion() {
-        return accion;
+    public Accion accion(Etapa etapa) {
+        return switch (etapa) {
+            case SOLICITUD -> this == APROBADO ? Accion.APROBAR_SOLICITUD : Accion.OBSERVAR_SOLICITUD;
+            case EVIDENCIAS -> this == APROBADO ? Accion.APROBAR_EVIDENCIAS : Accion.OBSERVAR_EVIDENCIAS;
+        };
     }
 
     /** RN12: una observación sin comentario no le dice al estudiante qué corregir. */

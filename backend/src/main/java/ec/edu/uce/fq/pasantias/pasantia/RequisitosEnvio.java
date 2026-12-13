@@ -7,7 +7,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Regla única de lo que falta para enviar la solicitud (SPEC-011). La usan el detalle, para informar,
+ * Regla única de lo que falta para enviar una etapa (SPEC-011, SPEC-015). La usan el detalle, para informar,
  * y el envío, para decidir.
  */
 @Component
@@ -19,12 +19,16 @@ public class RequisitosEnvio {
         this.jdbc = jdbc;
     }
 
-    /** Textos para el estudiante, en el orden del formulario. Vacía si el borrador puede enviarse. */
-    public List<String> faltantes(UUID tramite) {
+    /** Textos para el estudiante, en el orden del formulario. Vacía si la etapa puede enviarse. */
+    public List<String> faltantes(UUID tramite, Etapa etapa) {
+        if (etapa == Etapa.EVIDENCIAS) {
+            // Las evidencias se entregan al terminar la pasantía: no dependen del período activo.
+            return documentosObligatoriosPendientes(tramite, etapa);
+        }
         DatosRegistrados datos = datosRegistrados(tramite);
         List<String> faltantes = new ArrayList<>(datosFaltantes(datos.entidad(), datos.tutorEmpresarial(),
             datos.fechaInicio(), datos.fechaFin(), datos.horas()));
-        faltantes.addAll(documentosObligatoriosPendientes(tramite));
+        faltantes.addAll(documentosObligatoriosPendientes(tramite, etapa));
         agregarSi(!datos.periodoActivo(), "El período académico del trámite ya no está activo", faltantes);
         return List.copyOf(faltantes);
     }
@@ -62,15 +66,16 @@ public class RequisitosEnvio {
             .orElseThrow(TramiteNoEncontradoException::new);
     }
 
-    private List<String> documentosObligatoriosPendientes(UUID tramite) {
+    private List<String> documentosObligatoriosPendientes(UUID tramite, Etapa etapa) {
         return jdbc.sql("""
                 SELECT t.nombre
                 FROM tipo_documento t
-                WHERE t.etapa = 'SOLICITUD' AND t.activo AND t.obligatorio
+                WHERE t.etapa = :etapa AND t.activo AND t.obligatorio
                   AND NOT EXISTS (SELECT 1 FROM documento d WHERE d.pasantia_id = :tramite AND d.tipo = t.codigo)
                 ORDER BY t.orden, t.codigo
                 """)
             .param("tramite", tramite)
+            .param("etapa", etapa.name())
             .query(String.class)
             .list();
     }

@@ -21,7 +21,7 @@ class ReenvioSolicitudIntegrationTest extends JpaIntegrationTestSupport {
 
     @Autowired private ConsultaDetalleTramite consulta;
     @Autowired private EditarBorrador editarBorrador;
-    @Autowired private EnviarSolicitud enviarSolicitud;
+    @Autowired private EnviarEtapa enviar;
     @Autowired private BandejaSolicitudes bandeja;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private PasswordEncoder passwordEncoder;
@@ -58,7 +58,7 @@ class ReenvioSolicitudIntegrationTest extends JpaIntegrationTestSupport {
     void reenviarLoDevuelveALaBandejaConUnaFechaDeEnvioNueva() {
         DetalleTramite observado = consulta.buscar(cuenta, tramite).orElseThrow();
 
-        DetalleTramite reenviado = enviarSolicitud.ejecutar(cuenta, tramite, observado.version());
+        DetalleTramite reenviado = enviar.ejecutar(cuenta, tramite, Etapa.SOLICITUD, observado.version());
 
         assertThat(reenviado.estado()).isEqualTo("ENVIADA");
         assertThat(reenviado.editable()).isFalse();
@@ -87,7 +87,7 @@ class ReenvioSolicitudIntegrationTest extends JpaIntegrationTestSupport {
         escenario.desactivarPeriodo();
         long version = consulta.buscar(cuenta, tramite).orElseThrow().version();
 
-        assertThatThrownBy(() -> enviarSolicitud.ejecutar(cuenta, tramite, version))
+        assertThatThrownBy(() -> enviar.ejecutar(cuenta, tramite, Etapa.SOLICITUD, version))
             .isInstanceOfSatisfying(SolicitudIncompletaException.class,
                 error -> assertThat(error.getFaltantes())
                     .containsExactly("El período académico del trámite ya no está activo"));
@@ -100,7 +100,7 @@ class ReenvioSolicitudIntegrationTest extends JpaIntegrationTestSupport {
         jdbc.update("update pasantia set estado = 'APROBADA' where id = ?", tramite);
         long version = consulta.buscar(cuenta, tramite).orElseThrow().version();
 
-        assertThatThrownBy(() -> enviarSolicitud.ejecutar(cuenta, tramite, version))
+        assertThatThrownBy(() -> enviar.ejecutar(cuenta, tramite, Etapa.SOLICITUD, version))
             .isInstanceOfSatisfying(EdicionRechazadaException.class,
                 error -> assertThat(error.getMotivo()).isEqualTo(Motivo.TRAMITE_NO_EDITABLE));
         assertThat(consulta.buscar(cuenta, tramite).orElseThrow().editable()).isFalse();

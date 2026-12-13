@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ec.edu.uce.fq.pasantias.pasantia.EscenarioDeTramites;
+import ec.edu.uce.fq.pasantias.pasantia.Etapa;
 import ec.edu.uce.fq.pasantias.persistence.JpaIntegrationTestSupport;
 import ec.edu.uce.fq.pasantias.web.SesionApiDePrueba;
 import java.util.UUID;
@@ -190,6 +191,32 @@ class DetalleTramiteApiIntegrationTest extends JpaIntegrationTestSupport {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.estado").value("ENVIADA"))
             .andExpect(jsonPath("$.observacion").value(nullValue()));
+    }
+
+    @Test
+    void enviaLasEvidenciasDeUnTramiteAprobado() throws Exception {
+        escenario.marcarAprobado(borrador, escenario.nuevaCuenta("SECRETARIO"));
+
+        mvc.perform(get(TRAMITE, borrador).secure(true).header(HttpHeaders.AUTHORIZATION, bearer(token)))
+            .andExpect(jsonPath("$.editable").value(false))
+            .andExpect(jsonPath("$.etapaEditable").value("EVIDENCIAS"))
+            .andExpect(jsonPath("$.faltantesParaEnviar.length()").value(2));
+        enviarEvidencias("{\"version\": 0}")
+            .andExpect(status().is(422))
+            .andExpect(jsonPath("$.faltantes.length()").value(2));
+
+        escenario.subirObligatorios(borrador, Etapa.EVIDENCIAS);
+        enviarEvidencias("{\"version\": 0}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.estado").value("EVIDENCIAS_ENVIADAS"))
+            .andExpect(jsonPath("$.etapaEditable").value(nullValue()));
+    }
+
+    private ResultActions enviarEvidencias(String cuerpo) throws Exception {
+        return mvc.perform(post(TRAMITE + "/evidencias/envio", borrador).secure(true)
+            .header(HttpHeaders.AUTHORIZATION, bearer(token))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(cuerpo));
     }
 
     private ResultActions enviar(String cuerpo) throws Exception {
