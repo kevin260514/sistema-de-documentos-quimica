@@ -70,6 +70,8 @@ public class SecurityConfig {
             accesoOperativo("ESTUDIANTE", authApiEnabled, passwordChangeManager);
         AuthorizationManager<RequestAuthorizationContext> accesoSecretario =
             accesoOperativo("SECRETARIO", authApiEnabled, passwordChangeManager);
+        AuthorizationManager<RequestAuthorizationContext> accesoSubdecano =
+            accesoOperativo("SUBDECANO", authApiEnabled, passwordChangeManager);
 
         http
             .cors(cors -> cors.configurationSource(authHttpSecurity.corsSource()))
@@ -137,6 +139,8 @@ public class SecurityConfig {
                 .access(accesoEstudiante)
                 .requestMatchers("/api/secretaria/**")
                 .access(accesoSecretario)
+                .requestMatchers("/api/subdecano/**")
+                .access(accesoSubdecano)
                 .anyRequest()
                 .access(passwordChangeManager)
             )

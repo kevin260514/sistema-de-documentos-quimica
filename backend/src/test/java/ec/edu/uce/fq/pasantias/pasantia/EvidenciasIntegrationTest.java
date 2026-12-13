@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException.Motivo;
 import ec.edu.uce.fq.pasantias.persistence.JpaIntegrationTestSupport;
 import ec.edu.uce.fq.pasantias.revision.BandejaSolicitudes;
+import ec.edu.uce.fq.pasantias.revision.BandejaSolicitudes.Tarea;
 import ec.edu.uce.fq.pasantias.revision.ConsultaExpediente;
 import ec.edu.uce.fq.pasantias.revision.DecisionRevision;
 import ec.edu.uce.fq.pasantias.revision.Expediente;
@@ -112,7 +113,7 @@ class EvidenciasIntegrationTest extends JpaIntegrationTestSupport {
         assertThat(bandeja.pendientes(0, 50).solicitudes())
             .filteredOn(pendiente -> pendiente.id().equals(tramite))
             .singleElement()
-            .satisfies(pendiente -> assertThat(pendiente.etapa()).isEqualTo(Etapa.EVIDENCIAS));
+            .satisfies(pendiente -> assertThat(pendiente.tarea()).isEqualTo(Tarea.REVISAR_EVIDENCIAS));
 
         Expediente observado = revisar.ejecutar(secretaria, tramite, enviado.version(), DecisionRevision.OBSERVADO,
             OBSERVACION);

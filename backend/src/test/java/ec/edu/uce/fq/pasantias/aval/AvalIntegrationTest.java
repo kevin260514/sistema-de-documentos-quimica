@@ -1,0 +1,183 @@
+package ec.edu.uce.fq.pasantias.aval;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import ec.edu.uce.fq.pasantias.documento.AlmacenDocumentos;
+import ec.edu.uce.fq.pasantias.documento.ArchivoInvalidoException;
+import ec.edu.uce.fq.pasantias.documento.DocumentoNoEncontradoException;
+import ec.edu.uce.fq.pasantias.domain.workflow.EstadoAval;
+import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException;
+import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException.Motivo;
+import ec.edu.uce.fq.pasantias.pasantia.EscenarioDeTramites;
+import ec.edu.uce.fq.pasantias.persistence.JpaIntegrationTestSupport;
+import ec.edu.uce.fq.pasantias.revision.BandejaSolicitudes;
+import ec.edu.uce.fq.pasantias.revision.BandejaSolicitudes.Tarea;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.TestPropertySource;
+
+/** T12, T13 y T14 sobre PostgreSQL: generar, firmar y rechazar el aval (SPEC-016). */
+@TestPropertySource(properties = "app.storage.path=${java.io.tmpdir}/pasantias-aval-pruebas")
+class AvalIntegrationTest extends JpaIntegrationTestSupport {
+
+    private static final byte[] ESCANEO = "%PDF-1.7\naval firmado a mano\n%%EOF".getBytes(StandardCharsets.US_ASCII);
+
+    @Autowired private GenerarAval generarAval;
+    @Autowired private ResolverAval resolverAval;
+    @Autowired private ConsultaAvales avales;
+    @Autowired private BandejaAvales bandejaAvales;
+    @Autowired private BandejaSolicitudes bandejaSecretaria;
+    @Autowired private AlmacenDocumentos almacen;
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private PasswordEncoder passwordEncoder;
+
+    private EscenarioDeTramites escenario;
+    private UUID estudiante;
+    private UUID secretaria;
+    private UUID subdecano;
+    private UUID tramite;
+
+    @BeforeEach
+    void prepararEvidenciasAprobadas() {
+        escenario = new EscenarioDeTramites(jdbc, passwordEncoder);
+        estudiante = escenario.nuevoEstudiante();
+        secretaria = escenario.nuevaCuenta("SECRETARIO");
+        subdecano = escenario.nuevaCuenta("SUBDECANO");
+        tramite = escenario.borradorDe(estudiante);
+        escenario.marcarEvidenciasAprobadas(tramite, secretaria);
+    }
+
+    @Test
+    void secretariaGeneraElAvalYQuedaPendienteDeFirma() throws Exception {
+        assertThat(bandejaSecretaria.pendientes(0, 50).solicitudes())
+            .filteredOn(pendiente -> pendiente.id().equals(tramite))
+            .singleElement()
+            .satisfies(pendiente -> assertThat(pendiente.tarea()).isEqualTo(Tarea.GENERAR_AVAL));
+
+        generarAval.ejecutar(secretaria, tramite, version());
+
+        assertThat(estado()).isEqualTo("AVAL_PENDIENTE_FIRMA");
+        AvalEmitido aval = avales.deTramite(tramite).getFirst();
+        assertThat(aval.numero()).matches("AVAL-FQ-\\d{4}-\\d{3}");
+        assertThat(aval.estado()).isEqualTo(EstadoAval.PENDIENTE_FIRMA);
+        byte[] pdf = Files.readAllBytes(almacen.ubicar(avales.archivo(tramite, aval.id()).ruta()));
+        String texto = new String(pdf, StandardCharsets.ISO_8859_1);
+        assertThat(texto).startsWith("%PDF-").contains(aval.numero(), cedulaDelEstudiante());
+        assertThat(avales.archivo(tramite, aval.id()).nombreOriginal()).isEqualTo(aval.numero() + ".pdf");
+        assertThat(bandejaAvales.pendientes(0, 50).avales()).anyMatch(pendiente -> pendiente.tramite().equals(tramite));
+        assertThat(acciones()).contains("GENERAR_AVAL");
+    }
+
+    @Test
+    void losNumerosSonConsecutivosEnElAnio() {
+        UUID otro = escenario.borradorDe(escenario.nuevoEstudiante());
+        escenario.marcarEvidenciasAprobadas(otro, secretaria);
+
+        generarAval.ejecutar(secretaria, tramite, version());
+        generarAval.ejecutar(secretaria, otro, version(otro));
+
+        int primero = secuencia(tramite);
+        assertThat(secuencia(otro)).isEqualTo(primero + 1);
+    }
+
+    @Test
+    void soloSeGeneraConLasEvidenciasAprobadasYLaVersionVigente() {
+        assertThatThrownBy(() -> generarAval.ejecutar(secretaria, tramite, version() + 1))
+            .isInstanceOfSatisfying(EdicionRechazadaException.class,
+                error -> assertThat(error.getMotivo()).isEqualTo(Motivo.VERSION_DESACTUALIZADA));
+
+        generarAval.ejecutar(secretaria, tramite, version());
+
+        assertThatThrownBy(() -> generarAval.ejecutar(secretaria, tramite, version()))
+            .isInstanceOfSatisfying(EdicionRechazadaException.class,
+                error -> assertThat(error.getMotivo()).isEqualTo(Motivo.AVAL_NO_GENERABLE));
+        assertThat(avales.deTramite(tramite)).hasSize(1);
+    }
+
+    @Test
+    void elSubdecanoFirmaYElTramiteTermina() {
+        generarAval.ejecutar(secretaria, tramite, version());
+
+        resolverAval.firmar(subdecano, tramite, version(), ESCANEO.length, new ByteArrayInputStream(ESCANEO));
+
+        assertThat(estado()).isEqualTo("FINALIZADA");
+        AvalEmitido aval = avales.deTramite(tramite).getFirst();
+        assertThat(aval.estado()).isEqualTo(EstadoAval.FIRMADO);
+        assertThat(aval.resueltoEn()).isNotNull();
+        assertThat(avales.archivoFirmado(estudiante, tramite).nombreOriginal())
+            .isEqualTo(aval.numero() + "-firmado.pdf");
+        assertThat(bandejaAvales.pendientes(0, 50).avales())
+            .noneMatch(pendiente -> pendiente.tramite().equals(tramite));
+        assertThat(acciones()).contains("FIRMAR_AVAL");
+    }
+
+    @Test
+    void unArchivoQueNoEsPdfNoFirmaElAval() {
+        generarAval.ejecutar(secretaria, tramite, version());
+        byte[] imagen = "no es un pdf".getBytes(StandardCharsets.US_ASCII);
+
+        assertThatThrownBy(() -> resolverAval.firmar(subdecano, tramite, version(), imagen.length,
+            new ByteArrayInputStream(imagen))).isInstanceOf(ArchivoInvalidoException.class);
+        assertThat(estado()).isEqualTo("AVAL_PENDIENTE_FIRMA");
+    }
+
+    @Test
+    void elRechazoDevuelveElTramiteASecretariaQuePuedeGenerarOtroAval() {
+        generarAval.ejecutar(secretaria, tramite, version());
+        assertThatThrownBy(() -> resolverAval.rechazar(subdecano, tramite, version(), "  "))
+            .isInstanceOf(IllegalArgumentException.class);
+
+        resolverAval.rechazar(subdecano, tramite, version(), "Falta el sello de la Facultad.");
+
+        assertThat(estado()).isEqualTo("EVIDENCIAS_APROBADAS");
+        generarAval.ejecutar(secretaria, tramite, version());
+        List<AvalEmitido> emitidos = avales.deTramite(tramite);
+        assertThat(emitidos).extracting(AvalEmitido::estado)
+            .containsExactlyInAnyOrder(EstadoAval.PENDIENTE_FIRMA, EstadoAval.RECHAZADO);
+        assertThat(emitidos).filteredOn(aval -> aval.estado() == EstadoAval.RECHAZADO).singleElement()
+            .satisfies(aval -> assertThat(aval.motivo()).isEqualTo("Falta el sello de la Facultad."));
+        assertThat(acciones()).contains("RECHAZAR_AVAL");
+    }
+
+    @Test
+    void sinAvalPendienteNoSeFirmaNiSeRechaza() {
+        assertThatThrownBy(() -> resolverAval.rechazar(subdecano, tramite, version(), "No corresponde."))
+            .isInstanceOfSatisfying(EdicionRechazadaException.class,
+                error -> assertThat(error.getMotivo()).isEqualTo(Motivo.AVAL_NO_PENDIENTE));
+        assertThatThrownBy(() -> avales.archivoFirmado(estudiante, tramite))
+            .isInstanceOf(DocumentoNoEncontradoException.class);
+    }
+
+    private long version() {
+        return version(tramite);
+    }
+
+    private long version(UUID id) {
+        return jdbc.queryForObject("select version from pasantia where id = ?", Long.class, id);
+    }
+
+    private String estado() {
+        return jdbc.queryForObject("select estado from pasantia where id = ?", String.class, tramite);
+    }
+
+    private int secuencia(UUID id) {
+        return jdbc.queryForObject("select secuencia from aval where pasantia_id = ?", Integer.class, id);
+    }
+
+    private String cedulaDelEstudiante() {
+        return jdbc.queryForObject("select cedula from usuario where id = ?", String.class, estudiante);
+    }
+
+    private List<String> acciones() {
+        return jdbc.queryForList("select accion from auditoria where entidad_id = ?", String.class, tramite);
+    }
+}
