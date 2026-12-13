@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
 import { accionSobreTramite, nombreEstado } from './tramite'
+import { Paginacion } from '../../components/Paginacion'
 
 interface Tramite {
   id: string
@@ -86,13 +87,8 @@ function Listado({ usuarioId }: { usuarioId: string }) {
                 ))}
               </ul>
             )}
-          {(pagina > 0 || listado.data.haySiguiente) && (
-            <nav aria-label="Páginas de trámites" className="flex items-center gap-3">
-              <button className={boton} disabled={pagina === 0} onClick={() => setPagina(pagina - 1)}>Anterior</button>
-              <span className="text-sm">Página {pagina + 1}</span>
-              <button className={boton} disabled={!listado.data.haySiguiente} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
-            </nav>
-          )}
+          <Paginacion etiqueta="Páginas de trámites" pagina={pagina} haySiguiente={listado.data.haySiguiente}
+            alCambiar={setPagina} />
         </>
       )}
     </section>

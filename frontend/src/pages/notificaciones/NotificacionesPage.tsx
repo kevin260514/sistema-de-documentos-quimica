@@ -6,6 +6,7 @@ import { formatoFechaHora } from '../../components/formato'
 import {
   CLAVE_AVISOS, claveAvisos, listarAvisos, marcarLeido, marcarTodosLeidos, rutaDelAviso, type Aviso,
 } from './notificaciones'
+import { Paginacion } from '../../components/Paginacion'
 
 /** Avisos del usuario, el más reciente primero (SPEC-017). */
 export function NotificacionesPage() {
@@ -82,13 +83,9 @@ export function NotificacionesPage() {
           ))}
         </ul>
       )}
-      {avisos.data && (pagina > 0 || avisos.data.haySiguiente) && (
-        <nav aria-label="Páginas de avisos" className="flex gap-2">
-          <button className={boton} disabled={pagina === 0} onClick={() => setPagina(pagina - 1)}>Anterior</button>
-          <button className={boton} disabled={!avisos.data.haySiguiente} onClick={() => setPagina(pagina + 1)}>
-            Siguiente
-          </button>
-        </nav>
+      {avisos.data && (
+        <Paginacion etiqueta="Páginas de avisos" pagina={pagina} haySiguiente={avisos.data.haySiguiente}
+          alCambiar={setPagina} />
       )}
     </section>
   )

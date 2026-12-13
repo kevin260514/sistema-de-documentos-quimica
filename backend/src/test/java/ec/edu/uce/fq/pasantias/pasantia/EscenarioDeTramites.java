@@ -32,6 +32,11 @@ public final class EscenarioDeTramites {
             """, periodo, "Periodo " + periodo);
     }
 
+    /** Período activo del escenario: sirve para aislar sus trámites de los que dejan otras pruebas. */
+    public UUID periodo() {
+        return periodo;
+    }
+
     /** Cuenta activa con rol ESTUDIANTE, contraseña actualizada y ficha de estudiante. */
     public UUID nuevoEstudiante() {
         UUID cuenta = nuevaCuenta("ESTUDIANTE");

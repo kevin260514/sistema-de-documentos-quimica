@@ -3,7 +3,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { boton } from '../../components/estilos'
 import { formatoFechaHora } from '../../components/formato'
+import { NavegacionSecretaria } from './NavegacionSecretaria'
 import { NOMBRE_TAREA, claveBandeja, listarPendientes } from './solicitudes'
+import { Paginacion } from '../../components/Paginacion'
 
 /** Trámites que esperan una acción de Secretaría, el que espera desde hace más tiempo primero (SPEC-012, 015, 016). */
 export function BandejaPage() {
@@ -16,6 +18,7 @@ export function BandejaPage() {
 
   return (
     <section className="space-y-4">
+      <NavegacionSecretaria />
       <header>
         <h2 className="text-xl font-semibold">Bandeja de revisión</h2>
         <p className="text-sm text-slate-600">
@@ -65,13 +68,9 @@ export function BandejaPage() {
           </table>
         </div>
       )}
-      {bandeja.data && (pagina > 0 || bandeja.data.haySiguiente) && (
-        <nav aria-label="Páginas de la bandeja" className="flex gap-2">
-          <button className={boton} disabled={pagina === 0} onClick={() => setPagina(pagina - 1)}>Anterior</button>
-          <button className={boton} disabled={!bandeja.data.haySiguiente} onClick={() => setPagina(pagina + 1)}>
-            Siguiente
-          </button>
-        </nav>
+      {bandeja.data && (
+        <Paginacion etiqueta="Páginas de la bandeja" pagina={pagina} haySiguiente={bandeja.data.haySiguiente}
+          alCambiar={setPagina} />
       )}
     </section>
   )

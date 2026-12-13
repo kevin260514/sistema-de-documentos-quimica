@@ -10,6 +10,7 @@ import { FormularioAltaUsuario } from './FormularioAltaUsuario'
 import { FormularioRestablecimiento } from './FormularioRestablecimiento'
 import { HistorialCuenta } from './HistorialCuenta'
 import { PeriodosAdmin } from './PeriodosAdmin'
+import { Paginacion } from '../../components/Paginacion'
 
 interface ResumenUsuario {
   id: string
@@ -163,11 +164,8 @@ function ConsultaUsuarios({ administradorId }: { administradorId: string }) {
               </table>
             </div>
           )}
-          <nav aria-label="Páginas de usuarios" className="flex items-center gap-3">
-            <button type="button" className={boton} disabled={pagina === 0} onClick={() => irA(pagina - 1)}>Anterior</button>
-            <span>Página {listado.data.pagina + 1}</span>
-            <button type="button" className={boton} disabled={!listado.data.haySiguiente} onClick={() => irA(pagina + 1)}>Siguiente</button>
-          </nav>
+          <Paginacion etiqueta="Páginas de usuarios" pagina={pagina} haySiguiente={listado.data.haySiguiente}
+            alCambiar={irA} />
         </>
       )}
       {seleccion && (
