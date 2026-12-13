@@ -1,5 +1,7 @@
 package ec.edu.uce.fq.pasantias.common;
 
+import ec.edu.uce.fq.pasantias.academico.ConflictoAcademicoException;
+import ec.edu.uce.fq.pasantias.academico.DatoAcademicoNoEncontradoException;
 import ec.edu.uce.fq.pasantias.documento.ArchivoDemasiadoGrandeException;
 import ec.edu.uce.fq.pasantias.documento.ArchivoInvalidoException;
 import ec.edu.uce.fq.pasantias.documento.DocumentoNoEncontradoException;
@@ -99,6 +101,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(422), ex.getMessage());
         problema.setTitle("Solicitud incompleta");
         problema.setProperty("faltantes", ex.getFaltantes());
+        return problema;
+    }
+
+    @ExceptionHandler(DatoAcademicoNoEncontradoException.class)
+    ProblemDetail datoAcademicoNoEncontrado(DatoAcademicoNoEncontradoException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problema.setTitle("Dato académico no encontrado");
+        return problema;
+    }
+
+    @ExceptionHandler(ConflictoAcademicoException.class)
+    ProblemDetail conflictoAcademico(ConflictoAcademicoException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problema.setTitle("Conflicto con los datos académicos");
         return problema;
     }
 }
