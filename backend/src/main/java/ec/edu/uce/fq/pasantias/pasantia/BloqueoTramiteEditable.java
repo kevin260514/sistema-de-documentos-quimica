@@ -8,8 +8,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Única comprobación de que el estudiante puede modificar su trámite (RN3 y
- * {@link EstadoPasantia#admiteCambiosDelEstudiante()}): la usan la edición, la carga de documentos y el envío.
+ * Única comprobación de que el estudiante puede modificar una etapa de su trámite (RN3 y
+ * {@link EstadoPasantia#etapaEditable()}): la usan la edición, la carga de documentos y el envío.
  */
 @Component
 public class BloqueoTramiteEditable {
@@ -21,18 +21,18 @@ public class BloqueoTramiteEditable {
     }
 
     /** Comprobación previa sin bloqueo, para rechazar pronto antes de trabajo costoso. */
-    public void comprobar(UUID usuario, UUID tramite) {
-        validar(leer(usuario, tramite, false), null);
+    public void comprobar(UUID usuario, UUID tramite, Etapa etapa) {
+        validar(leer(usuario, tramite, false), etapa, null);
     }
 
     /**
-     * Bloquea la fila hasta el fin de la transacción y valida propiedad, estado y, si se indica, la versión
-     * que vio el cliente. Devuelve el estado bloqueado.
+     * Bloquea la fila hasta el fin de la transacción y valida propiedad, que la etapa sea la editable y, si se
+     * indica, la versión que vio el cliente. Devuelve el estado bloqueado.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public EstadoPasantia bloquear(UUID usuario, UUID tramite, Long versionEsperada) {
+    public EstadoPasantia bloquear(UUID usuario, UUID tramite, Etapa etapa, Long versionEsperada) {
         EstadoYVersion actual = leer(usuario, tramite, true);
-        validar(actual, versionEsperada);
+        validar(actual, etapa, versionEsperada);
         return actual.estado();
     }
 
@@ -51,8 +51,8 @@ public class BloqueoTramiteEditable {
             .orElseThrow(TramiteNoEncontradoException::new);
     }
 
-    private static void validar(EstadoYVersion actual, Long versionEsperada) {
-        if (!actual.estado().admiteCambiosDelEstudiante()) {
+    private static void validar(EstadoYVersion actual, Etapa etapa, Long versionEsperada) {
+        if (actual.estado().etapaEditable().filter(etapa::equals).isEmpty()) {
             throw new EdicionRechazadaException(Motivo.TRAMITE_NO_EDITABLE);
         }
         if (versionEsperada != null && versionEsperada != actual.version()) {

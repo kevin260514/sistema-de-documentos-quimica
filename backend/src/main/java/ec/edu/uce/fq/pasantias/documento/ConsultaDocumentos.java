@@ -1,5 +1,6 @@
 package ec.edu.uce.fq.pasantias.documento;
 
+import ec.edu.uce.fq.pasantias.pasantia.Etapa;
 import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -20,17 +21,17 @@ public class ConsultaDocumentos {
         this.jdbc = jdbc;
     }
 
-    /** Requisitos de la solicitud del trámite propio del estudiante. */
-    public List<Requisito> requisitosDeSolicitud(UUID usuario, UUID tramite) {
+    /** Requisitos de una etapa del trámite propio del estudiante. */
+    public List<Requisito> requisitos(UUID usuario, UUID tramite, Etapa etapa) {
         verificarDueno(usuario, tramite);
-        return requisitosDeSolicitud(tramite);
+        return requisitos(tramite, etapa);
     }
 
     /**
-     * Requisitos activos de la solicitud con la versión vigente de cada documento.
+     * Requisitos activos de la etapa con la versión vigente de cada documento.
      * Quien llama ya comprobó el acceso al trámite.
      */
-    public List<Requisito> requisitosDeSolicitud(UUID tramite) {
+    public List<Requisito> requisitos(UUID tramite, Etapa etapa) {
         return jdbc.sql("""
                 SELECT t.codigo, t.nombre, t.obligatorio,
                        d.id, d.nombre_original, d.tamano_bytes, d.version, d.subido_en
@@ -42,10 +43,11 @@ public class ConsultaDocumentos {
                     ORDER BY v.version DESC
                     LIMIT 1
                 ) d ON TRUE
-                WHERE t.etapa = 'SOLICITUD' AND t.activo
+                WHERE t.etapa = :etapa AND t.activo
                 ORDER BY t.orden, t.codigo
                 """)
             .param("tramite", tramite)
+            .param("etapa", etapa.name())
             .query((rs, fila) -> new Requisito(rs.getString("codigo"), rs.getString("nombre"),
                 rs.getBoolean("obligatorio"), leerDocumento(rs)))
             .list();

@@ -4,8 +4,9 @@ import ec.edu.uce.fq.pasantias.pasantia.ConsultaDetalleTramite;
 import ec.edu.uce.fq.pasantias.pasantia.DatosBorrador;
 import ec.edu.uce.fq.pasantias.pasantia.DetalleTramite;
 import ec.edu.uce.fq.pasantias.pasantia.EditarBorrador;
-import ec.edu.uce.fq.pasantias.pasantia.EnviarSolicitud;
 import ec.edu.uce.fq.pasantias.pasantia.EntidadReceptora;
+import ec.edu.uce.fq.pasantias.pasantia.EnviarEtapa;
+import ec.edu.uce.fq.pasantias.pasantia.Etapa;
 import ec.edu.uce.fq.pasantias.pasantia.IdentificacionEcuatoriana;
 import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
 import jakarta.validation.Valid;
@@ -29,19 +30,21 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Detalle, edición (SPEC-009) y envío (SPEC-011) del trámite propio del estudiante. */
+/**
+ * Detalle, edición (SPEC-009) y envío de la solicitud (SPEC-011) y de las evidencias (SPEC-015) del trámite propio.
+ */
 @RestController
 public class DetalleTramiteController {
 
     private final ConsultaDetalleTramite consulta;
     private final EditarBorrador editarBorrador;
-    private final EnviarSolicitud enviarSolicitud;
+    private final EnviarEtapa enviarEtapa;
 
     public DetalleTramiteController(ConsultaDetalleTramite consulta, EditarBorrador editarBorrador,
-                                    EnviarSolicitud enviarSolicitud) {
+                                    EnviarEtapa enviarEtapa) {
         this.consulta = consulta;
         this.editarBorrador = editarBorrador;
-        this.enviarSolicitud = enviarSolicitud;
+        this.enviarEtapa = enviarEtapa;
     }
 
     @GetMapping("/api/pasantias/mias/{id}")
@@ -65,7 +68,16 @@ public class DetalleTramiteController {
         @PathVariable("id") UUID id,
         @Valid @RequestBody EnvioSolicitud solicitud
     ) {
-        return sinCache(enviarSolicitud.ejecutar(usuario(jwt), id, solicitud.version()));
+        return sinCache(enviarEtapa.ejecutar(usuario(jwt), id, Etapa.SOLICITUD, solicitud.version()));
+    }
+
+    @PostMapping("/api/pasantias/mias/{id}/evidencias/envio")
+    public ResponseEntity<DetalleTramite> enviarEvidencias(
+        @AuthenticationPrincipal Jwt jwt,
+        @PathVariable("id") UUID id,
+        @Valid @RequestBody EnvioSolicitud solicitud
+    ) {
+        return sinCache(enviarEtapa.ejecutar(usuario(jwt), id, Etapa.EVIDENCIAS, solicitud.version()));
     }
 
     private static UUID usuario(Jwt jwt) {

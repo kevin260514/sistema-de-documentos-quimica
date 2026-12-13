@@ -71,16 +71,21 @@ public final class EscenarioDeTramites {
                 fecha_inicio = current_date, fecha_fin = current_date + 60, horas = 240
             where id = ?
             """, entidad, tramite);
+        subirObligatorios(tramite, Etapa.SOLICITUD);
+    }
+
+    /** Registra los documentos obligatorios de la etapa como si el estudiante los hubiera subido. */
+    public void subirObligatorios(UUID tramite, Etapa etapa) {
         jdbc.update("""
             insert into documento (id, pasantia_id, etapa, tipo, nombre_original, ruta, tipo_mime,
                                    tamano_bytes, hash_sha256, subido_por)
-            select gen_random_uuid(), p.id, 'SOLICITUD', t.codigo, t.codigo || '.pdf', p.id || '/' || t.codigo || '.pdf',
+            select gen_random_uuid(), p.id, t.etapa, t.codigo, t.codigo || '.pdf', p.id || '/' || t.codigo || '.pdf',
                    'application/pdf', 1, repeat('0', 64), s.usuario_id
             from pasantia p
             join estudiante s on s.id = p.estudiante_id
             cross join tipo_documento t
-            where p.id = ? and t.etapa = 'SOLICITUD' and t.activo and t.obligatorio
-            """, tramite);
+            where p.id = ? and t.etapa = ? and t.activo and t.obligatorio
+            """, tramite, etapa.name());
     }
 
     /** Deja el trámite en ENVIADA como si hubiera pasado T01. */
@@ -95,10 +100,30 @@ public final class EscenarioDeTramites {
         jdbc.update("""
             update pasantia set estado = 'OBSERVADA', enviada_en = now() - interval '1 day' where id = ?
             """, tramite);
+        registrarRevision(tramite, revisor, Etapa.SOLICITUD, "OBSERVADO", comentario);
+    }
+
+    private void registrarRevision(UUID tramite, UUID revisor, Etapa etapa, String decision, String comentario) {
         jdbc.update("""
             insert into revision (id, pasantia_id, etapa, revisor_id, decision, comentario)
-            values (gen_random_uuid(), ?, 'SOLICITUD', ?, 'OBSERVADO', ?)
-            """, tramite, revisor, comentario);
+            values (gen_random_uuid(), ?, ?, ?, ?, ?)
+            """, tramite, etapa.name(), revisor, decision, comentario);
+    }
+
+    /** Deja el trámite como si Secretaría hubiera aprobado la solicitud (T02): empieza la etapa de evidencias. */
+    public void marcarAprobado(UUID tramite, UUID revisor) {
+        completarBorrador(tramite);
+        jdbc.update("update pasantia set estado = 'APROBADA', enviada_en = now() - interval '1 day' where id = ?",
+            tramite);
+        registrarRevision(tramite, revisor, Etapa.SOLICITUD, "APROBADO", null);
+    }
+
+    /** Deja las evidencias enviadas (T06) con sus documentos obligatorios. */
+    public void marcarEvidenciasEnviadas(UUID tramite, UUID revisor) {
+        marcarAprobado(tramite, revisor);
+        subirObligatorios(tramite, Etapa.EVIDENCIAS);
+        jdbc.update("update pasantia set estado = 'EVIDENCIAS_ENVIADAS', evidencias_enviadas_en = now() where id = ?",
+            tramite);
     }
 
     public void desactivarPeriodo() {

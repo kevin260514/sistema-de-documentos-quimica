@@ -1,6 +1,8 @@
 package ec.edu.uce.fq.pasantias.pasantia;
 
+import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -47,9 +49,16 @@ public enum EstadoPasantia {
         }
     }
 
-    /** Estados en que el estudiante puede modificar los datos y documentos de su solicitud (SPEC-014). */
-    public boolean admiteCambiosDelEstudiante() {
-        return this == BORRADOR || this == OBSERVADA;
+    /** Etapa que el estudiante prepara o corrige en este estado (SPEC-014, SPEC-015). */
+    public Optional<Etapa> etapaEditable() {
+        return Arrays.stream(Etapa.values())
+            .filter(etapa -> this == etapa.inicial() || this == etapa.observada())
+            .findFirst();
+    }
+
+    /** Etapa que Secretaría puede aprobar u observar en este estado. */
+    public Optional<Etapa> etapaEnRevision() {
+        return Arrays.stream(Etapa.values()).filter(etapa -> this == etapa.enviada()).findFirst();
     }
 
     public boolean esFinal() {

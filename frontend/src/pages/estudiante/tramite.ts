@@ -1,5 +1,5 @@
 import { api } from '../../api/client'
-import type { EstadoPasantia } from '../../types'
+import type { Etapa, EstadoPasantia } from '../../types'
 
 export interface EntidadReceptora {
   /** RUC (13 dígitos) o cédula (10 dígitos). */
@@ -23,14 +23,17 @@ export interface DatosBorrador {
 export interface DetalleTramite extends DatosBorrador {
   id: string
   estado: EstadoPasantia
+  /** Se pueden cambiar los datos de la solicitud (borrador u observada). */
   editable: boolean
+  /** Etapa cuyos documentos se pueden subir y enviar; null si ninguna. */
+  etapaEditable: Etapa | null
   version: number
   periodo: string
   enviadaEn: string | null
   actualizadoEn: string
   /** Comentario vigente de Secretaría cuando el trámite está observado; null en otro caso. */
   observacion: string | null
-  /** Lo calcula el servidor; vacío si el borrador puede enviarse o si ya no es borrador. */
+  /** Lo calcula el servidor para la etapa editable; vacío si puede enviarse o si no hay etapa editable. */
   faltantesParaEnviar: string[]
 }
 
@@ -44,15 +47,33 @@ export function guardarBorrador(id: string, version: number, datos: DatosBorrado
   return api.put<DetalleTramite>(`/pasantias/mias/${encodeURIComponent(id)}`, { version, ...datos })
 }
 
-export function enviarSolicitud(id: string, version: number) {
-  return api.post<DetalleTramite>(`/pasantias/mias/${encodeURIComponent(id)}/envio`, { version })
+const RUTA_ENVIO: Record<Etapa, string> = { SOLICITUD: 'envio', EVIDENCIAS: 'evidencias/envio' }
+
+export function enviarEtapa(id: string, etapa: Etapa, version: number) {
+  return api.post<DetalleTramite>(`/pasantias/mias/${encodeURIComponent(id)}/${RUTA_ENVIO[etapa]}`, { version })
+}
+
+/** Estados en que el trámite aún no llega a la etapa de evidencias. */
+const ESTADOS_DE_SOLICITUD: readonly string[] = ['BORRADOR', 'ENVIADA', 'OBSERVADA']
+
+export function tieneEvidencias(estado: string) {
+  return !ESTADOS_DE_SOLICITUD.includes(estado)
+}
+
+const ACCIONES: Partial<Record<EstadoPasantia, string>> = {
+  BORRADOR: 'Completar borrador',
+  OBSERVADA: 'Corregir y reenviar',
+  APROBADA: 'Subir evidencias',
+  EVIDENCIAS_OBSERVADAS: 'Corregir evidencias',
 }
 
 /** Texto del enlace al trámite según lo que el estudiante puede hacer en él. */
 export function accionSobreTramite(estado: string) {
-  if (estado === 'BORRADOR') return 'Completar borrador'
-  if (estado === 'OBSERVADA') return 'Corregir y reenviar'
-  return 'Ver detalle'
+  return ACCIONES[estado as EstadoPasantia] ?? 'Ver detalle'
+}
+
+export function nombreEtapa(etapa: Etapa) {
+  return etapa === 'SOLICITUD' ? 'Solicitud' : 'Evidencias'
 }
 
 export function nombreEstado(estado: string) {

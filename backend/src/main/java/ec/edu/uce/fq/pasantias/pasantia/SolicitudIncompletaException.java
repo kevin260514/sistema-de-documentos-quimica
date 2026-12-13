@@ -6,13 +6,17 @@ public class SolicitudIncompletaException extends RuntimeException {
 
     private final List<String> faltantes;
 
-    public SolicitudIncompletaException(List<String> faltantes) {
-        this("Completa el borrador antes de enviarlo a Secretaría.", faltantes);
-    }
-
     private SolicitudIncompletaException(String mensaje, List<String> faltantes) {
         super(mensaje);
         this.faltantes = List.copyOf(faltantes);
+    }
+
+    static SolicitudIncompletaException alEnviar(Etapa etapa, List<String> faltantes) {
+        String mensaje = switch (etapa) {
+            case SOLICITUD -> "Completa el borrador antes de enviarlo a Secretaría.";
+            case EVIDENCIAS -> "Completa las evidencias antes de enviarlas a Secretaría.";
+        };
+        return new SolicitudIncompletaException(mensaje, faltantes);
     }
 
     /** Un trámite que ya salió de BORRADOR no puede quedar sin datos obligatorios (ck_pasantia_completa). */

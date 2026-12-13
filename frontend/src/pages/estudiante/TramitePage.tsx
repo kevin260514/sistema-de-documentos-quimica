@@ -4,10 +4,10 @@ import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { ResumenTramite } from '../../components/ResumenTramite'
 import { boton } from '../../components/estilos'
-import { DocumentosSolicitud } from './DocumentosSolicitud'
-import { EnvioSolicitud } from './EnvioSolicitud'
+import { DocumentosEtapa } from './DocumentosEtapa'
+import { EnvioEtapa } from './EnvioEtapa'
 import { FormularioBorrador } from './FormularioBorrador'
-import { claveTramite, nombreEstado, obtenerTramite, type DetalleTramite } from './tramite'
+import { claveTramite, nombreEstado, obtenerTramite, tieneEvidencias, type DetalleTramite } from './tramite'
 
 
 export function TramitePage() {
@@ -52,10 +52,18 @@ export function TramitePage() {
             <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm">
               <p className="font-semibold">Observación de Secretaría</p>
               <p className="mt-1 whitespace-pre-wrap text-slate-800">{tramite.data.observacion}</p>
-              {tramite.data.editable && (
-                <p className="mt-2 text-slate-700">Corrige lo indicado y vuelve a enviar la solicitud.</p>
+              {tramite.data.etapaEditable && (
+                <p className="mt-2 text-slate-700">
+                  Corrige lo indicado y vuelve a enviar
+                  {tramite.data.etapaEditable === 'EVIDENCIAS' ? ' las evidencias.' : ' la solicitud.'}
+                </p>
               )}
             </div>
+          )}
+          {tramite.data.estado === 'APROBADA' && (
+            <p role="note" className="rounded-lg border border-green-300 bg-green-50 p-4 text-sm">
+              Secretaría aprobó tu solicitud. Al terminar la pasantía, sube tus evidencias y envíalas a revisión.
+            </p>
           )}
           {guardado && <p role="status" className="text-sm text-green-700">Cambios guardados.</p>}
           {tramite.data.editable
@@ -64,9 +72,15 @@ export function TramitePage() {
                 alEditar={() => setGuardado(false)} alRecargar={() => void tramite.refetch()} />
             )
             : <ResumenTramite tramite={tramite.data} />}
-          <DocumentosSolicitud tramite={tramite.data.id} editable={tramite.data.editable} />
-          {tramite.data.editable && (
-            <EnvioSolicitud tramite={tramite.data} alEnviar={actualizar} alRecargar={() => void tramite.refetch()} />
+          <DocumentosEtapa tramite={tramite.data.id} etapa="SOLICITUD"
+            editable={tramite.data.etapaEditable === 'SOLICITUD'} />
+          {tieneEvidencias(tramite.data.estado) && (
+            <DocumentosEtapa tramite={tramite.data.id} etapa="EVIDENCIAS"
+              editable={tramite.data.etapaEditable === 'EVIDENCIAS'} />
+          )}
+          {tramite.data.etapaEditable && (
+            <EnvioEtapa tramite={tramite.data} etapa={tramite.data.etapaEditable} alEnviar={actualizar}
+              alRecargar={() => void tramite.refetch()} />
           )}
         </>
       )}

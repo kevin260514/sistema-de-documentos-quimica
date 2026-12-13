@@ -49,7 +49,6 @@ class DocumentosTramiteApiIntegrationTest extends JpaIntegrationTestSupport {
     private static final String DOCUMENTOS = "/api/pasantias/mias/{tramite}/documentos";
     private static final byte[] PDF = "%PDF-1.7\ncarta de aceptacion\n%%EOF".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] OTRO_PDF = "%PDF-1.7\ncarta corregida\n%%EOF".getBytes(StandardCharsets.US_ASCII);
-    private static final String TIPO_EVIDENCIA = "EVIDENCIA_PRUEBA_SPEC010";
 
     @Autowired private WebApplicationContext context;
     @Autowired private FilterChainProxy filtrosDeSeguridad;
@@ -73,7 +72,6 @@ class DocumentosTramiteApiIntegrationTest extends JpaIntegrationTestSupport {
     @AfterEach
     void limpiar() {
         escenario.limpiar();
-        jdbc.update("delete from tipo_documento where codigo = ?", TIPO_EVIDENCIA);
     }
 
     @Test
@@ -145,14 +143,11 @@ class DocumentosTramiteApiIntegrationTest extends JpaIntegrationTestSupport {
     }
 
     @Test
-    void soloAceptaTiposActivosDeLaSolicitud() throws Exception {
-        jdbc.update("""
-            insert into tipo_documento (codigo, nombre, etapa, obligatorio, orden)
-            values (?, 'Informe final', 'EVIDENCIAS', true, 1)
-            """, TIPO_EVIDENCIA);
-
+    void soloAceptaTiposActivosDeLaEtapaEditable() throws Exception {
         subir("NO_EXISTE", pdf("x.pdf", PDF), token).andExpect(status().isNotFound());
-        subir(TIPO_EVIDENCIA, pdf("informe.pdf", PDF), token).andExpect(status().isNotFound());
+        subir("INFORME_FINAL", pdf("informe.pdf", PDF), token)
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.codigo").value("TRAMITE_NO_EDITABLE"));
         assertThat(documentosDelBorrador()).isZero();
     }
 
@@ -172,6 +167,26 @@ class DocumentosTramiteApiIntegrationTest extends JpaIntegrationTestSupport {
         subir("CARTA_ACEPTACION", pdf("carta-firmada.pdf", OTRO_PDF), token)
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.version").value(2));
+    }
+
+    @Test
+    void unTramiteAprobadoSubeEvidenciasPeroNoDocumentosDeLaSolicitud() throws Exception {
+        escenario.marcarAprobado(borrador, escenario.nuevaCuenta("SECRETARIO"));
+
+        subir("INFORME_FINAL", pdf("informe.pdf", PDF), token).andExpect(status().isCreated());
+        subir("CARTA_ACEPTACION", pdf("carta.pdf", OTRO_PDF), token)
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.codigo").value("TRAMITE_NO_EDITABLE"));
+
+        mvc.perform(get(DOCUMENTOS, borrador).param("etapa", "EVIDENCIAS").secure(true)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(3))
+            .andExpect(jsonPath("$[0].tipo").value("INFORME_FINAL"))
+            .andExpect(jsonPath("$[0].documento.nombreOriginal").value("informe.pdf"))
+            .andExpect(jsonPath("$[1].documento").value(nullValue()));
+        assertThat(jdbc.queryForObject("select etapa from documento where pasantia_id = ? and tipo = 'INFORME_FINAL'",
+            String.class, borrador)).isEqualTo("EVIDENCIAS");
     }
 
     private ResultActions subir(String tipo, MockMultipartFile archivo, String accessToken) throws Exception {

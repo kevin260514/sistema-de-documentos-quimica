@@ -15,7 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 /** Guardas y efectos de T01 sobre PostgreSQL (SPEC-011). */
 class EnviarSolicitudIntegrationTest extends JpaIntegrationTestSupport {
 
-    @Autowired private EnviarSolicitud enviarSolicitud;
+    @Autowired private EnviarEtapa enviar;
     @Autowired private EditarBorrador editarBorrador;
     @Autowired private ConsultaDetalleTramite consulta;
     @Autowired private JdbcTemplate jdbc;
@@ -36,7 +36,7 @@ class EnviarSolicitudIntegrationTest extends JpaIntegrationTestSupport {
     void enviaUnBorradorCompletoYDejaDeSerEditable() {
         escenario.completarBorrador(borrador);
 
-        DetalleTramite enviado = enviarSolicitud.ejecutar(cuenta, borrador, 0);
+        DetalleTramite enviado = enviar.ejecutar(cuenta, borrador, Etapa.SOLICITUD, 0);
 
         assertThat(enviado.estado()).isEqualTo("ENVIADA");
         assertThat(enviado.editable()).isFalse();
@@ -50,7 +50,7 @@ class EnviarSolicitudIntegrationTest extends JpaIntegrationTestSupport {
 
     @Test
     void rechazaUnBorradorIncompletoConCadaFaltanteSinCambiarlo() {
-        assertThatThrownBy(() -> enviarSolicitud.ejecutar(cuenta, borrador, 0))
+        assertThatThrownBy(() -> enviar.ejecutar(cuenta, borrador, Etapa.SOLICITUD, 0))
             .isInstanceOfSatisfying(SolicitudIncompletaException.class, error ->
                 assertThat(error.getFaltantes()).containsExactly(
                     "Entidad receptora", "Tutor empresarial", "Fecha de inicio", "Fecha de fin", "Horas",
@@ -65,20 +65,20 @@ class EnviarSolicitudIntegrationTest extends JpaIntegrationTestSupport {
 
         assertThat(consulta.buscar(cuenta, borrador).orElseThrow().faltantesParaEnviar())
             .containsExactly("El período académico del trámite ya no está activo");
-        assertThatThrownBy(() -> enviarSolicitud.ejecutar(cuenta, borrador, 0))
+        assertThatThrownBy(() -> enviar.ejecutar(cuenta, borrador, Etapa.SOLICITUD, 0))
             .isInstanceOf(SolicitudIncompletaException.class);
     }
 
     @Test
     void trasEnviarNoSePuedeEditarNiReenviar() {
         escenario.completarBorrador(borrador);
-        enviarSolicitud.ejecutar(cuenta, borrador, 0);
+        enviar.ejecutar(cuenta, borrador, Etapa.SOLICITUD, 0);
 
         assertThatThrownBy(() -> editarBorrador.ejecutar(cuenta, borrador, 1,
                 new DatosBorrador(null, null, null, null, null, null)))
             .isInstanceOfSatisfying(EdicionRechazadaException.class,
                 error -> assertThat(error.getMotivo()).isEqualTo(Motivo.TRAMITE_NO_EDITABLE));
-        assertThatThrownBy(() -> enviarSolicitud.ejecutar(cuenta, borrador, 1))
+        assertThatThrownBy(() -> enviar.ejecutar(cuenta, borrador, Etapa.SOLICITUD, 1))
             .isInstanceOfSatisfying(EdicionRechazadaException.class,
                 error -> assertThat(error.getMotivo()).isEqualTo(Motivo.TRAMITE_NO_EDITABLE));
     }
@@ -88,10 +88,10 @@ class EnviarSolicitudIntegrationTest extends JpaIntegrationTestSupport {
         escenario.completarBorrador(borrador);
         UUID otraCuenta = escenario.nuevoEstudiante();
 
-        assertThatThrownBy(() -> enviarSolicitud.ejecutar(cuenta, borrador, 7))
+        assertThatThrownBy(() -> enviar.ejecutar(cuenta, borrador, Etapa.SOLICITUD, 7))
             .isInstanceOfSatisfying(EdicionRechazadaException.class,
                 error -> assertThat(error.getMotivo()).isEqualTo(Motivo.VERSION_DESACTUALIZADA));
-        assertThatThrownBy(() -> enviarSolicitud.ejecutar(otraCuenta, borrador, 0))
+        assertThatThrownBy(() -> enviar.ejecutar(otraCuenta, borrador, Etapa.SOLICITUD, 0))
             .isInstanceOf(TramiteNoEncontradoException.class);
         assertThat(estado()).isEqualTo("BORRADOR");
     }

@@ -32,7 +32,7 @@ public class EditarBorrador {
 
     @Transactional
     public DetalleTramite ejecutar(UUID usuario, UUID tramite, long version, DatosBorrador datos) {
-        EstadoPasantia estado = bloqueo.bloquear(usuario, tramite, version);
+        EstadoPasantia estado = bloqueo.bloquear(usuario, tramite, Etapa.SOLICITUD, version);
         exigirDatosObligatorios(estado, datos);
         BorradorGuardado actual = leerDatos(tramite);
 

@@ -49,17 +49,19 @@ public class ConsultaDetalleTramite {
             .params(parametros)
             .query((rs, fila) -> leer(rs))
             .optional()
-            .map(detalle -> detalle.editable()
-                ? detalle.conFaltantes(requisitosEnvio.faltantes(detalle.id()))
-                : detalle);
+            .map(detalle -> detalle.etapaEditable() == null
+                ? detalle
+                : detalle.conFaltantes(requisitosEnvio.faltantes(detalle.id(), detalle.etapaEditable())));
     }
 
     private static DetalleTramite leer(ResultSet rs) throws SQLException {
-        String estado = rs.getString("estado");
+        EstadoPasantia estado = EstadoPasantia.valueOf(rs.getString("estado"));
+        Etapa etapaEditable = estado.etapaEditable().orElse(null);
         return new DetalleTramite(
             rs.getObject("id", UUID.class),
-            estado,
-            EstadoPasantia.valueOf(estado).admiteCambiosDelEstudiante(),
+            estado.name(),
+            etapaEditable == Etapa.SOLICITUD,
+            etapaEditable,
             rs.getLong("version"),
             rs.getString("periodo"),
             leerEntidad(rs),
