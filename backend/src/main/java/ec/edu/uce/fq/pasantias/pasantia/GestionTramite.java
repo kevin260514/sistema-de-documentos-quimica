@@ -50,19 +50,45 @@ public class GestionTramite {
 
     /**
      * Aplica una transición ya validada y publica {@link TransicionTramite}; el trámite debe estar bloqueado por
-     * {@link #bloquear}.
+     * {@link #bloquear}. Para observar se usa {@link #observar}, que además abre el plazo.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void pasarA(UUID tramite, EstadoPasantia origen, EstadoPasantia destino, RolOperativo actor) {
+        if (destino.esperaCorreccion()) {
+            throw new IllegalArgumentException("Observar un trámite abre su plazo: usa observar().");
+        }
+        actualizar(tramite, destino, null);
+        eventos.publishEvent(new TransicionTramite(tramite, origen, destino, actor));
+    }
+
+    /**
+     * Observa una etapa (T03, T09) y abre el plazo para corregirla en la misma sentencia: la base exige plazo en todo
+     * trámite observado (SPEC-020).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void observar(UUID tramite, EstadoPasantia origen, EstadoPasantia destino, RolOperativo actor,
+                         int diasParaCorregir) {
+        if (!destino.esperaCorreccion()) {
+            throw new IllegalArgumentException(destino + " no es un estado observado.");
+        }
+        actualizar(tramite, destino, diasParaCorregir);
+        eventos.publishEvent(new TransicionTramite(tramite, origen, destino, actor));
+    }
+
+    /** Con {@code diasParaCorregir} abre un plazo nuevo; sin él, el plazo queda como estaba. */
+    private void actualizar(UUID tramite, EstadoPasantia destino, Integer diasParaCorregir) {
         jdbc.sql("""
                 UPDATE pasantia
-                SET estado = :destino, version = version + 1, actualizado_en = now()
+                SET estado = :destino, version = version + 1, actualizado_en = now(),
+                    plazo_correccion = CASE WHEN CAST(:dias AS INTEGER) IS NULL THEN plazo_correccion
+                                            ELSE now() + make_interval(days => CAST(:dias AS INTEGER)) END,
+                    plazo_avisado_en = CASE WHEN CAST(:dias AS INTEGER) IS NULL THEN plazo_avisado_en END
                 WHERE id = :tramite
                 """)
             .param("destino", destino.name())
+            .param("dias", diasParaCorregir)
             .param("tramite", tramite)
             .update();
-        eventos.publishEvent(new TransicionTramite(tramite, origen, destino, actor));
     }
 
     private record EstadoYVersion(EstadoPasantia estado, long version) {}

@@ -53,9 +53,10 @@ public class RevisarSolicitud {
         Etapa etapa = origen.etapaEnRevision().orElseThrow();
         registrarRevision(revisor, tramite, etapa, decision, texto);
         EstadoPasantia destino = decision.destino(etapa);
-        gestion.pasarA(tramite, origen, destino, RolOperativo.SECRETARIO);
         if (destino.esperaCorreccion()) {
-            plazos.abrir(tramite);
+            gestion.observar(tramite, origen, destino, RolOperativo.SECRETARIO, plazos.diasCorreccion());
+        } else {
+            gestion.pasarA(tramite, origen, destino, RolOperativo.SECRETARIO);
         }
         auditoria.registrar(revisor, RolOperativo.SECRETARIO, decision.accion(etapa), tramite);
         return expedientes.buscar(tramite);

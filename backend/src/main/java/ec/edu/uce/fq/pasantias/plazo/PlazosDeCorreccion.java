@@ -15,13 +15,13 @@ import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Plazo para corregir un trámite observado (SPEC-020): se abre al observar, se avisa unos días antes y, si el
- * estudiante no reenvía a tiempo, el trámite vence (T05 para la solicitud, T11 para las evidencias). Avisar y vencer
- * toman las filas con SKIP LOCKED: dos instancias del backend no procesan el mismo trámite.
+ * Plazo para corregir un trámite observado (SPEC-020): se abre al observar ({@link GestionTramite#observar}), se
+ * avisa unos días antes y, si el estudiante no reenvía a tiempo, el trámite vence (T05 para la solicitud, T11 para
+ * las evidencias). Avisar y vencer toman las filas con SKIP LOCKED: dos instancias del backend no procesan el mismo
+ * trámite.
  */
 @Component
 public class PlazosDeCorreccion {
@@ -46,17 +46,9 @@ public class PlazosDeCorreccion {
         this.propiedades = propiedades;
     }
 
-    /** Fija el plazo de un trámite que se acaba de observar. El plazo no cambia si después cambia la configuración. */
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void abrir(UUID tramite) {
-        jdbc.sql("""
-                UPDATE pasantia
-                SET plazo_correccion = now() + make_interval(days => :dias), plazo_avisado_en = NULL
-                WHERE id = :tramite
-                """)
-            .param("dias", propiedades.diasCorreccion())
-            .param("tramite", tramite)
-            .update();
+    /** Días para corregir que recibe un trámite al observarlo; los plazos ya abiertos no cambian con la configuración. */
+    public int diasCorreccion() {
+        return propiedades.diasCorreccion();
     }
 
     /** Avisa una sola vez a cada trámite al que le quedan {@code diasAviso} días o menos. Devuelve cuántos avisó. */
