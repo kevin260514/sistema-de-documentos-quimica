@@ -2,7 +2,7 @@
 
 Sistema web para digitalizar el tramite de pasantias de la Facultad de Quimica de la Universidad Central del Ecuador: desde la solicitud del estudiante hasta el aval firmado de forma manuscrita y digitalizado por el subdecano.
 
-> Estado: **v0.1.0**, primera versión estable. El trámite completo funciona de principio a fin; los controles de producción (HTTPS verificado, respaldos, suplencias) están pendientes, así que solo debe usarse con datos ficticios. Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+> Estado: **v0.2.0**. El trámite completo funciona de principio a fin; los controles de producción (HTTPS verificado, respaldos, suplencias) están pendientes, así que solo debe usarse con datos ficticios. Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 ## Flujo general
 
