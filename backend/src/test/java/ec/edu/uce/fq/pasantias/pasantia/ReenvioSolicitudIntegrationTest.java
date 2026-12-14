@@ -97,7 +97,7 @@ class ReenvioSolicitudIntegrationTest extends JpaIntegrationTestSupport {
 
     @Test
     void unTramiteAprobadoNoAdmiteCambios() {
-        jdbc.update("update pasantia set estado = 'APROBADA' where id = ?", tramite);
+        jdbc.update("update pasantia set estado = 'APROBADA', plazo_correccion = null where id = ?", tramite);
         long version = consulta.buscar(cuenta, tramite).orElseThrow().version();
 
         assertThatThrownBy(() -> enviar.ejecutar(cuenta, tramite, Etapa.SOLICITUD, version))

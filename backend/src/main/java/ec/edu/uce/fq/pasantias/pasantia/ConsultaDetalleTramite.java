@@ -40,7 +40,8 @@ public class ConsultaDetalleTramite {
                        e.identificacion, e.nombre, e.direccion, e.contacto_nombre, e.contacto_correo, e.contacto_telefono,
                        p.tutor_empresarial, p.tutor_academico, p.fecha_inicio, p.fecha_fin, p.horas,
                        p.enviada_en, p.actualizado_en, %s AS observacion,
-                       p.motivo_cancelacion, p.cancelada_en, p.cancelada_por <> s.usuario_id AS cancelada_por_secretaria
+                       p.motivo_cancelacion, p.cancelada_en, p.cancelada_por <> s.usuario_id AS cancelada_por_secretaria,
+                       p.plazo_correccion
                 FROM pasantia p
                 JOIN estudiante s ON s.id = p.estudiante_id
                 JOIN periodo_academico pa ON pa.id = p.periodo_id
@@ -77,7 +78,8 @@ public class ConsultaDetalleTramite {
             rs.getString("observacion"),
             List.of(),
             estado.admiteCancelacion(),
-            leerCancelacion(rs));
+            leerCancelacion(rs),
+            rs.getObject("plazo_correccion", OffsetDateTime.class));
     }
 
     private static Cancelacion leerCancelacion(ResultSet rs) throws SQLException {

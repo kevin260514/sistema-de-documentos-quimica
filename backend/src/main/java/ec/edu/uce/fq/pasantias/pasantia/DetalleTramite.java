@@ -15,6 +15,7 @@ import java.util.UUID;
  *   <li>{@code faltantesParaEnviar}: lo que impide enviar la etapa editable; vacío si no hay ninguna.</li>
  *   <li>{@code cancelable}: el estado admite cancelar el trámite (T17).</li>
  *   <li>{@code cancelacion}: motivo, fecha y origen de la cancelación; {@code null} si no está cancelado.</li>
+ *   <li>{@code plazoCorreccion}: hasta cuándo corregir si está observado, o cuándo venció; si no, {@code null}.</li>
  * </ul>
  */
 public record DetalleTramite(
@@ -35,7 +36,8 @@ public record DetalleTramite(
     String observacion,
     List<String> faltantesParaEnviar,
     boolean cancelable,
-    Cancelacion cancelacion
+    Cancelacion cancelacion,
+    OffsetDateTime plazoCorreccion
 ) {
     public DetalleTramite {
         faltantesParaEnviar = List.copyOf(faltantesParaEnviar);
@@ -44,7 +46,7 @@ public record DetalleTramite(
     DetalleTramite conFaltantes(List<String> faltantes) {
         return new DetalleTramite(id, estado, editable, etapaEditable, version, periodo, entidad, tutorEmpresarial,
             tutorAcademico, fechaInicio, fechaFin, horas, enviadaEn, actualizadoEn, observacion, faltantes, cancelable,
-            cancelacion);
+            cancelacion, plazoCorreccion);
     }
 
     /** {@code porSecretaria}: la canceló Secretaría y no el propio estudiante. */

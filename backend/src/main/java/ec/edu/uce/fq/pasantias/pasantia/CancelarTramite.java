@@ -64,7 +64,7 @@ public class CancelarTramite {
         jdbc.sql("""
                 UPDATE pasantia
                 SET estado = 'CANCELADA', cancelada_en = now(), cancelada_por = :usuario, motivo_cancelacion = :motivo,
-                    version = version + 1, actualizado_en = now()
+                    plazo_correccion = NULL, plazo_avisado_en = NULL, version = version + 1, actualizado_en = now()
                 WHERE id = :tramite
                 """)
             .param("usuario", usuario)

@@ -42,15 +42,20 @@ public class EnviarEtapa {
         if (!faltantes.isEmpty()) {
             throw SolicitudIncompletaException.alEnviar(etapa, faltantes);
         }
-        // La columna sale de una constante del código, nunca de la petición.
-        jdbc.sql("""
+        // La columna sale de una constante del código, nunca de la petición. El plazo se comprueba en el mismo UPDATE:
+        // una corrección que llega tarde no se envía aunque la tarea de vencimientos aún no haya pasado (SPEC-020).
+        int enviados = jdbc.sql("""
                 UPDATE pasantia
-                SET estado = :destino, %s = now(), version = version + 1, actualizado_en = now()
-                WHERE id = :tramite
+                SET estado = :destino, %s = now(), plazo_correccion = NULL, plazo_avisado_en = NULL,
+                    version = version + 1, actualizado_en = now()
+                WHERE id = :tramite AND (plazo_correccion IS NULL OR plazo_correccion > now())
                 """.formatted(columnaFechaEnvio(etapa)))
             .param("destino", etapa.enviada().name())
             .param("tramite", tramite)
             .update();
+        if (enviados == 0) {
+            throw new EdicionRechazadaException(EdicionRechazadaException.Motivo.PLAZO_VENCIDO);
+        }
         auditoria.registrar(usuario, RolOperativo.ESTUDIANTE, accion(etapa, origen == etapa.observada()), tramite);
         eventos.publishEvent(new TransicionTramite(tramite, origen, etapa.enviada(), RolOperativo.ESTUDIANTE));
         return consulta.buscar(usuario, tramite).orElseThrow();

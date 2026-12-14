@@ -8,7 +8,8 @@ public class EdicionRechazadaException extends RuntimeException {
         SOLICITUD_YA_REVISADA("Esta etapa del trámite ya fue revisada."),
         AVAL_NO_GENERABLE("Solo se genera el aval de un trámite con las evidencias aprobadas y sin aval en firma."),
         AVAL_NO_PENDIENTE("El trámite no tiene un aval pendiente de firma."),
-        TRAMITE_NO_CANCELABLE("El trámite no se puede cancelar en su estado actual.");
+        TRAMITE_NO_CANCELABLE("El trámite no se puede cancelar en su estado actual."),
+        PLAZO_VENCIDO("Venció el plazo para corregir este trámite.");
 
         private final String mensaje;
 

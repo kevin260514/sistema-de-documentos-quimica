@@ -99,11 +99,16 @@ public final class EscenarioDeTramites {
         jdbc.update("update pasantia set estado = 'ENVIADA', enviada_en = now() where id = ?", tramite);
     }
 
-    /** Deja el trámite como si Secretaría lo hubiera observado (T03) un día después de enviarlo. */
+    /**
+     * Deja el trámite como si Secretaría lo hubiera observado (T03) un día después de enviarlo, con el plazo de 15 días
+     * para corregir (SPEC-020).
+     */
     public void marcarObservado(UUID tramite, UUID revisor, String comentario) {
         completarBorrador(tramite);
         jdbc.update("""
-            update pasantia set estado = 'OBSERVADA', enviada_en = now() - interval '1 day' where id = ?
+            update pasantia
+            set estado = 'OBSERVADA', enviada_en = now() - interval '1 day', plazo_correccion = now() + interval '14 days'
+            where id = ?
             """, tramite);
         registrarRevision(tramite, revisor, Etapa.SOLICITUD, "OBSERVADO", comentario);
     }

@@ -40,6 +40,8 @@ export interface DetalleTramite extends DatosBorrador {
   cancelable: boolean
   /** Por qué y cuándo se canceló; null si no está cancelado. */
   cancelacion: Cancelacion | null
+  /** Hasta cuándo corregir si está observado, o cuándo venció (SPEC-020); null en otros estados. */
+  plazoCorreccion: string | null
 }
 
 export interface Cancelacion {
