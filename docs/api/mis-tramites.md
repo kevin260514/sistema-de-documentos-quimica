@@ -34,6 +34,10 @@ Con la solicitud `APROBADA`, el estudiante sube las evidencias y las envía con 
 
 Con el trámite `FINALIZADA`, `GET /api/pasantias/mias/{id}/aval/archivo` descarga el aval firmado; antes responde `404`. Ver [SPEC-016](../specifications/SPEC-016-aval.md).
 
+## Plazo para corregir
+
+Si Secretaría observa una etapa, el detalle trae `plazoCorreccion`: la fecha límite para corregir y reenviar (15 días por defecto). Al cumplirse, el trámite pasa a `VENCIDA` y `plazoCorreccion` indica cuándo venció; en otros estados es `null`. Reenviar fuera de plazo responde `409` con `codigo` `PLAZO_VENCIDO`. Ver [SPEC-020](../specifications/SPEC-020-plazos-y-vencimiento.md).
+
 ## Cancelación
 
 Mientras el trámite está en `BORRADOR`, `ENVIADA`, `OBSERVADA`, `APROBADA` o `EVIDENCIAS_OBSERVADAS` (el detalle trae `cancelable: true`), `POST /api/pasantias/mias/{id}/cancelacion` con `{ "version", "motivo" }` lo cancela (T17). El estado `CANCELADA` es definitivo y el estudiante puede crear otro borrador. El detalle incluye `cancelacion` (`motivo`, `canceladaEn`, `porSecretaria`), o `null`. Responde `400` sin motivo y `409` con `codigo` `TRAMITE_NO_CANCELABLE` o `VERSION_DESACTUALIZADA`. Ver [SPEC-018](../specifications/SPEC-018-cancelacion-y-anulacion.md).

@@ -1,6 +1,7 @@
 package ec.edu.uce.fq.pasantias.notificacion;
 
 import ec.edu.uce.fq.pasantias.pasantia.TransicionTramite;
+import ec.edu.uce.fq.pasantias.plazo.PlazoPorVencer;
 import java.util.UUID;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -9,8 +10,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Registra los avisos de cada transición en la misma transacción que la cambia (SPEC-017): si el cambio se deshace,
- * el aviso también. El correo se envía después, desde la bandeja de salida ({@link EnvioCorreos}).
+ * Registra los avisos de cada transición y del plazo por vencer (SPEC-020) en la misma transacción que los causa
+ * (SPEC-017): si el cambio se deshace, el aviso también. El correo se envía después, desde la bandeja de salida ({@link EnvioCorreos}).
  */
 @Component
 class AvisosDeTramite {
@@ -26,6 +27,12 @@ class AvisosDeTramite {
     public void registrar(TransicionTramite transicion) {
         Aviso.para(transicion.origen(), transicion.destino(), transicion.actor())
             .ifPresent(aviso -> registrar(transicion.tramite(), aviso));
+    }
+
+    @EventListener
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrar(PlazoPorVencer plazo) {
+        registrar(plazo.tramite(), Aviso.plazoPorVencer(plazo.plazo()));
     }
 
     private void registrar(UUID tramite, Aviso aviso) {

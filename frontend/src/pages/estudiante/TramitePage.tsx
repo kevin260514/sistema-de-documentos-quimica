@@ -3,8 +3,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { AvisoCancelacion } from '../../components/AvisoCancelacion'
+import { AvisoPlazo } from '../../components/AvisoPlazo'
 import { ResumenTramite } from '../../components/ResumenTramite'
 import { boton } from '../../components/estilos'
+import { formatoFechaHora } from '../../components/formato'
 import { AvisoTramite } from './AvisoTramite'
 import { CancelacionPropia } from './CancelacionPropia'
 import { DocumentosEtapa } from './DocumentosEtapa'
@@ -58,11 +60,16 @@ export function TramitePage() {
                 <p className="mt-2 text-slate-700">
                   Corrige lo indicado y vuelve a enviar
                   {tramite.data.etapaEditable === 'EVIDENCIAS' ? ' las evidencias.' : ' la solicitud.'}
+                  {tramite.data.plazoCorreccion && (
+                    <> Tienes hasta el <strong>{formatoFechaHora(tramite.data.plazoCorreccion)}</strong>; después, el
+                      trámite vence.</>
+                  )}
                 </p>
               )}
             </div>
           )}
           {tramite.data.cancelacion && <AvisoCancelacion cancelacion={tramite.data.cancelacion} />}
+          <AvisoPlazo estado={tramite.data.estado} plazo={tramite.data.plazoCorreccion} lector="estudiante" />
           <AvisoTramite id={tramite.data.id} estado={tramite.data.estado} />
           {guardado && <p role="status" className="text-sm text-green-700">Cambios guardados.</p>}
           {tramite.data.editable

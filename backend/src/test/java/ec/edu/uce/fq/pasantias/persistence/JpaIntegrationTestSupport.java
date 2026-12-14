@@ -97,9 +97,13 @@ public abstract class JpaIntegrationTestSupport {
             () -> "pasantias-fq-api-test"
         );
 
-        // Sin envío programado de correos: las pruebas de avisos lo invocan directamente.
+        // Sin tareas programadas: las pruebas de avisos y de plazos las invocan directamente.
         registry.add(
             "app.notificaciones.envio-cron",
+            () -> "-"
+        );
+        registry.add(
+            "app.plazos.cron",
             () -> "-"
         );
     }

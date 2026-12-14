@@ -18,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ec.edu.uce.fq.pasantias.domain.workflow.RolOperativo;
 import ec.edu.uce.fq.pasantias.pasantia.EstadoPasantia;
+import java.time.OffsetDateTime;
 import org.junit.jupiter.api.Test;
 
 class AvisoTest {
@@ -33,7 +34,15 @@ class AvisoTest {
         assertThat(destinatario(EVIDENCIAS_APROBADAS, AVAL_PENDIENTE_FIRMA, SECRETARIO))
             .isEqualTo(Destinatario.SUBDECANO);
         assertThat(destinatario(AVAL_PENDIENTE_FIRMA, FINALIZADA, SUBDECANO)).isEqualTo(Destinatario.ESTUDIANTE);
-        assertThat(Aviso.para(OBSERVADA, VENCIDA, SISTEMA)).isEmpty();
+        assertThat(destinatario(OBSERVADA, VENCIDA, SISTEMA)).isEqualTo(Destinatario.ESTUDIANTE);
+    }
+
+    @Test
+    void elAvisoDePlazoPorVencerDiceLaFechaEnHoraDeEcuador() {
+        Aviso aviso = Aviso.plazoPorVencer(OffsetDateTime.parse("2027-01-05T03:30:00Z"));
+
+        assertThat(aviso.destinatario()).isEqualTo(Destinatario.ESTUDIANTE);
+        assertThat(aviso.mensajeSobre("Ana Ruiz")).contains("4 de enero de 2027 a las 22:30").doesNotContain("Ana Ruiz");
     }
 
     @Test

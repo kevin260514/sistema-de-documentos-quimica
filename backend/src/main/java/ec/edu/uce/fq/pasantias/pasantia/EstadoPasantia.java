@@ -58,6 +58,11 @@ public enum EstadoPasantia {
             .findFirst();
     }
 
+    /** Secretaría observó una etapa y el estudiante tiene un plazo para corregirla (SPEC-020). */
+    public boolean esperaCorreccion() {
+        return Arrays.stream(Etapa.values()).anyMatch(etapa -> this == etapa.observada());
+    }
+
     /** Etapa que Secretaría puede aprobar u observar en este estado. */
     public Optional<Etapa> etapaEnRevision() {
         return Arrays.stream(Etapa.values()).filter(etapa -> this == etapa.enviada()).findFirst();

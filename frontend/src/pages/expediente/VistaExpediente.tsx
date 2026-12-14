@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { AvisoCancelacion } from '../../components/AvisoCancelacion'
+import { AvisoPlazo } from '../../components/AvisoPlazo'
 import { DatosDocumento } from '../../components/DatosDocumento'
 import { ResumenTramite } from '../../components/ResumenTramite'
 import { boton } from '../../components/estilos'
@@ -34,6 +35,7 @@ export function VistaExpediente({ base, expediente }: Props) {
         </p>
       </header>
       {tramite.cancelacion && <AvisoCancelacion cancelacion={tramite.cancelacion} />}
+      <AvisoPlazo estado={tramite.estado} plazo={tramite.plazoCorreccion} lector="secretaria" />
       <ResumenTramite tramite={tramite} />
       {(documento.isError || aval.isError) && (
         <p role="alert" className="text-sm text-red-700">No pudimos descargar el archivo.</p>
