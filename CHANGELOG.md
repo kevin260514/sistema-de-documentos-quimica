@@ -2,6 +2,15 @@
 
 Este archivo sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/). Cada versión estable se publica en `main` con su etiqueta `vX.Y.Z`.
 
+## [Sin publicar]
+
+### Identidad visual de la UCE
+
+- Colores tomados del escudo: azul institucional en la barra y los botones principales, filete dorado, verde para lo finalizado y rojo para las acciones que no se deshacen.
+- Tipografías Source Serif 4 (títulos) y Source Sans 3 (interfaz), incluidas en la aplicación para funcionar sin internet.
+- Pantalla de ingreso nueva, etiqueta de color para el estado de cada trámite y monograma FQ como favicon.
+- Los estilos de botones y campos quedan en un solo lugar (`components/estilos.ts`); se quitaron las copias locales.
+
 ## [0.1.0] - 2026-12-13
 
 Primera versión estable: el trámite de pasantía completo, desde la solicitud del estudiante hasta el aval firmado, con sus excepciones. **Datos ficticios únicamente**: los controles de producción (HTTPS verificado, respaldos, suplencias) están pendientes.

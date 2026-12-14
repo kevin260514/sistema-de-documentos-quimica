@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/useAuth'
+import { botonPrincipal, campo } from '../components/estilos'
 
 export function ChangePasswordPage() {
   const { changePassword } = useAuth()
@@ -36,26 +37,24 @@ export function ChangePasswordPage() {
     }
   }
 
-  const inputClass = 'mt-1 w-full rounded-md border border-slate-300 px-3 py-2'
-
   return (
     <form onSubmit={submit} className="max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-6">
       <h2 className="text-lg font-semibold">Cambiar contraseña</h2>
       <p>Debes cambiar tu contraseña antes de entrar al sistema.</p>
       <label className="block text-sm font-medium">
         Contraseña actual
-        <input className={inputClass} name="actual" type="password" autoComplete="current-password" required maxLength={256} />
+        <input className={campo} name="actual" type="password" autoComplete="current-password" required maxLength={256} />
       </label>
       <label className="block text-sm font-medium">
         Contraseña nueva
-        <input className={inputClass} name="nueva" type="password" autoComplete="new-password" required maxLength={256} />
+        <input className={campo} name="nueva" type="password" autoComplete="new-password" required maxLength={256} />
       </label>
       <label className="block text-sm font-medium">
         Confirma la contraseña nueva
-        <input className={inputClass} name="confirmacion" type="password" autoComplete="new-password" required maxLength={256} />
+        <input className={campo} name="confirmacion" type="password" autoComplete="new-password" required maxLength={256} />
       </label>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      <button type="submit" disabled={sending} className="rounded-md bg-slate-900 px-4 py-2 text-white disabled:opacity-60">
+      <button type="submit" disabled={sending} className={botonPrincipal}>
         {sending ? 'Guardando…' : 'Cambiar contraseña'}
       </button>
     </form>

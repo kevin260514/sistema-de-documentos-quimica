@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { boton, campo } from '../../components/estilos'
 import { claveCarreras, crearCarrera, listarCarreras, mensajeDeError, renombrarCarrera, type Carrera } from './academico'
+import { boton, botonPrincipal, campo } from '../../components/estilos'
 
 /** Carreras de la facultad: crear y renombrar (SPEC-013). */
 export function CarrerasAdmin() {
@@ -27,7 +27,7 @@ export function CarrerasAdmin() {
           Nueva carrera
           <input className={campo} name="nombre" required maxLength={150} disabled={creacion.isPending} />
         </label>
-        <button type="submit" className={boton} disabled={creacion.isPending}>
+        <button type="submit" className={botonPrincipal} disabled={creacion.isPending}>
           {creacion.isPending ? 'Creando…' : 'Crear carrera'}
         </button>
         {creacion.isError && (
@@ -80,7 +80,7 @@ function FilaCarrera({ carrera }: { carrera: Carrera }) {
           Nombre de la carrera
           <input className={campo} name="nombre" defaultValue={carrera.nombre} required maxLength={150} autoFocus />
         </label>
-        <button type="submit" className={boton} disabled={renombrado.isPending}>Guardar</button>
+        <button type="submit" className={botonPrincipal} disabled={renombrado.isPending}>Guardar</button>
         <button type="button" className={boton} disabled={renombrado.isPending} onClick={() => setEditando(false)}>
           Cancelar
         </button>

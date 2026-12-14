@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import { Paginacion } from '../../components/Paginacion'
+import { boton } from '../../components/estilos'
 
 interface PaginaHistorial {
   eventos: {
@@ -37,7 +38,6 @@ const motivos: Record<string, string> = {
   CUENTA_NO_ENCONTRADA: 'Cuenta no encontrada',
 }
 const fechaLocal = new Intl.DateTimeFormat('es-EC', { dateStyle: 'short', timeStyle: 'short' })
-const boton = 'rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50'
 
 export function HistorialCuenta({ administradorId, id }: { administradorId: string; id?: string }) {
   const [pagina, setPagina] = useState(0)

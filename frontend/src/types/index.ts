@@ -1,5 +1,13 @@
 export type Rol = 'ESTUDIANTE' | 'SECRETARIO' | 'SUBDECANO' | 'ADMIN'
 
+/** Cómo se muestra cada rol al usuario: el área en la que trabaja. */
+export const NOMBRE_ROL: Record<Rol, string> = {
+  ESTUDIANTE: 'Estudiante',
+  SECRETARIO: 'Secretaría',
+  SUBDECANO: 'Subdecanato',
+  ADMIN: 'Administración',
+}
+
 export interface Usuario {
   usuarioId: string
   roles: Rol[]

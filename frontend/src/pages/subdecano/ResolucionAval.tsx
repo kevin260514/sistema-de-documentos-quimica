@@ -57,7 +57,7 @@ export function ResolucionAval({ expediente, alResolver, alRecargar }: Props) {
           <input type="file" accept="application/pdf,.pdf" className={campo} disabled={ocupado}
             onChange={elegirEscaneo} />
         </label>
-        <AccionConfirmada etiqueta="Subir aval firmado" confirmar="Sí, subir" enCurso="Subiendo…"
+        <AccionConfirmada tono="principal" etiqueta="Subir aval firmado" confirmar="Sí, subir" enCurso="Subiendo…"
           pregunta={`Se registrará ${escaneo?.name ?? 'el archivo'} como el aval firmado y el trámite terminará. `
             + '¿Continuar?'}
           ejecutando={firma.isPending} deshabilitada={!escaneo || ocupado} alConfirmar={() => firma.mutate()} />

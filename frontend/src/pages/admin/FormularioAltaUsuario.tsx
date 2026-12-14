@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../api/client'
+import { boton, botonPrincipal, campo } from '../../components/estilos'
 
 interface Props {
   alCancelar: () => void
   alCrear: (id: string) => void
 }
 
-const campo = 'mt-1 block w-full rounded-md border border-slate-300 px-3 py-2'
-const boton = 'rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50'
 
 export function FormularioAltaUsuario({ alCancelar, alCrear }: Props) {
   const [guardando, setGuardando] = useState(false)
@@ -85,7 +84,7 @@ export function FormularioAltaUsuario({ alCancelar, alCrear }: Props) {
         </p>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <div className="flex gap-2">
-          <button type="submit" className={boton}>{guardando ? 'Creando…' : 'Guardar cuenta'}</button>
+          <button type="submit" className={botonPrincipal}>{guardando ? 'Creando…' : 'Guardar cuenta'}</button>
           <button type="button" className={boton} onClick={alCancelar}>Cancelar</button>
         </div>
       </fieldset>

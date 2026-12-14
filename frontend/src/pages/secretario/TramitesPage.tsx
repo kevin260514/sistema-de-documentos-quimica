@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
+import { EstadoTramite } from '../../components/EstadoTramite'
 import { Paginacion } from '../../components/Paginacion'
-import { boton, campo } from '../../components/estilos'
 import { formatoFechaHora } from '../../components/formato'
 import { ESTADOS_PASANTIA, type EstadoPasantia } from '../../types'
 import { nombreEstado } from '../estudiante/tramite'
 import { NavegacionSecretaria } from './NavegacionSecretaria'
 import { buscarTramites, listarPeriodos, parametrosDeFiltro, type FiltroTramites } from './solicitudes'
+import { boton, botonPrincipal, campo } from '../../components/estilos'
 
 // Secretaría nunca ve borradores (SPEC-018).
 const ESTADOS_VISIBLES = ESTADOS_PASANTIA.filter((estado) => estado !== 'BORRADOR')
@@ -76,7 +77,7 @@ export function TramitesPage() {
                     <span className="font-medium">{tramite.estudiante}</span>
                     <span className="block text-slate-600">{tramite.cedula} · {tramite.carrera}</span>
                   </td>
-                  <td className="px-4 py-2">{nombreEstado(tramite.estado)}</td>
+                  <td className="px-4 py-2"><EstadoTramite estado={tramite.estado} /></td>
                   <td className="px-4 py-2">{tramite.periodo}</td>
                   <td className="px-4 py-2">{tramite.entidad ?? '—'}</td>
                   <td className="px-4 py-2">{formatoFechaHora(tramite.actualizadoEn)}</td>
@@ -136,7 +137,7 @@ function FormularioBusqueda({ inicial, alBuscar }: PropsFormulario) {
         </select>
       </label>
       <div className="flex items-end gap-2">
-        <button type="submit" className={boton}>Buscar</button>
+        <button type="submit" className={botonPrincipal}>Buscar</button>
         <button type="button" className={boton} onClick={() => alBuscar(SIN_FILTRO)}>Limpiar</button>
       </div>
     </form>

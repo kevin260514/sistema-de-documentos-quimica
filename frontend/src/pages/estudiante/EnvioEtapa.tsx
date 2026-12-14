@@ -73,7 +73,7 @@ export function EnvioEtapa({ tramite, etapa, alEnviar, alRecargar }: Props) {
           {envio.error instanceof ApiError ? envio.error.message : 'No pudimos enviar. Inténtalo de nuevo.'}
         </p>
       )}
-      <AccionConfirmada etiqueta={texto.titulo} pregunta={`${texto.aviso} ${texto.pregunta}`}
+      <AccionConfirmada tono="principal" etiqueta={texto.titulo} pregunta={`${texto.aviso} ${texto.pregunta}`}
         confirmar={texto.confirmar} enCurso={texto.enCurso} ejecutando={envio.isPending} deshabilitada={faltantes.length > 0}
         alConfirmar={() => envio.mutate()} />
     </section>
