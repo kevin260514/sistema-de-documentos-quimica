@@ -2,8 +2,11 @@
 # Uso, desde la raiz del proyecto:
 #   powershell -ExecutionPolicy Bypass -File scripts\demo-frontend.ps1
 
-if (-not (Test-Path 'frontend/node_modules')) {
-    Write-Host 'Instalando dependencias del frontend (solo la primera vez)...'
+# Instala si falta node_modules o si package-lock.json cambio desde la ultima instalacion (dependencia nueva).
+$instalado = 'frontend/node_modules/.package-lock.json'
+if (-not (Test-Path $instalado) -or
+    (Get-Item 'frontend/package-lock.json').LastWriteTime -gt (Get-Item $instalado).LastWriteTime) {
+    Write-Host 'Instalando dependencias del frontend...'
     npm.cmd --prefix frontend ci
 }
 npm.cmd --prefix frontend run dev -- --strictPort

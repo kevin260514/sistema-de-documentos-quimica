@@ -27,7 +27,7 @@ export function AccionConMotivo({ indicacion, ejecutando, deshabilitada, alConfi
         <textarea className={campo} rows={3} maxLength={MAX_MOTIVO} value={motivo}
           disabled={ejecutando || deshabilitada} onChange={(event) => setMotivo(event.target.value)} />
       </label>
-      <AccionConfirmada {...textos} ejecutando={ejecutando} deshabilitada={deshabilitada || !motivo.trim()}
+      <AccionConfirmada {...textos} tono="peligro" ejecutando={ejecutando} deshabilitada={deshabilitada || !motivo.trim()}
         alConfirmar={() => alConfirmar(motivo.trim())} />
     </div>
   )

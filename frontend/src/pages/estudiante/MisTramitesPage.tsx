@@ -3,14 +3,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
-import { accionSobreTramite, nombreEstado } from './tramite'
+import { EstadoTramite } from '../../components/EstadoTramite'
 import { Paginacion } from '../../components/Paginacion'
+import { boton, botonPrincipal } from '../../components/estilos'
+import type { EstadoPasantia } from '../../types'
+import { accionSobreTramite } from './tramite'
 
 interface Tramite {
   id: string
   periodo: string
   entidad: string | null
-  estado: string
+  estado: EstadoPasantia
   actualizadoEn: string
   observacion: string | null
 }
@@ -21,7 +24,6 @@ interface PaginaTramites {
 }
 
 const fecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeZone: 'America/Guayaquil' })
-const boton = 'rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50'
 
 export function MisTramitesPage() {
   const { usuario } = useAuth()
@@ -50,7 +52,7 @@ function Listado({ usuarioId }: { usuarioId: string }) {
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Mis trámites</h2>
-        <button type="button" className={boton} disabled={crear.isPending} onClick={() => crear.mutate()}>
+        <button type="button" className={botonPrincipal} disabled={crear.isPending} onClick={() => crear.mutate()}>
           {crear.isPending ? 'Creando…' : 'Crear borrador'}
         </button>
       </div>
@@ -78,7 +80,7 @@ function Listado({ usuarioId }: { usuarioId: string }) {
                   <li key={tramite.id} className="space-y-1 rounded-lg border border-slate-200 bg-white p-4">
                     <h3 className="font-medium">{tramite.entidad ?? 'Pasantía sin entidad asignada'}</h3>
                     <p className="text-sm text-slate-600">{tramite.periodo} · {fecha.format(new Date(tramite.actualizadoEn))}</p>
-                    <p className="text-sm font-semibold">{nombreEstado(tramite.estado)}</p>
+                    <p><EstadoTramite estado={tramite.estado} /></p>
                     {tramite.observacion && <p className="whitespace-pre-wrap break-words text-sm text-slate-700">{tramite.observacion}</p>}
                     <Link to={`/estudiante/tramites/${tramite.id}`} className="inline-block text-sm text-slate-700 underline">
                       {accionSobreTramite(tramite.estado)}

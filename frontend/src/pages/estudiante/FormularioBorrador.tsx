@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '../../api/client'
-import { boton, campo } from '../../components/estilos'
 import { guardarBorrador, type DatosBorrador, type DetalleTramite, type EntidadReceptora } from './tramite'
+import { boton, botonPrincipal, campo } from '../../components/estilos'
 
 interface Props {
   tramite: DetalleTramite
@@ -120,7 +120,7 @@ export function FormularioBorrador({ tramite, alGuardar, alEditar, alRecargar }:
         </p>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className={boton} disabled={desactualizado}>
+          <button type="submit" className={botonPrincipal} disabled={desactualizado}>
             {guardando ? 'Guardando…' : 'Guardar cambios'}
           </button>
           {desactualizado && (

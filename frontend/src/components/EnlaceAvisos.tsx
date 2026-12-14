@@ -4,7 +4,7 @@ import { CLAVE_AVISOS, listarAvisos } from '../pages/notificaciones/notificacion
 
 const UN_MINUTO = 60_000
 
-/** Enlace del encabezado a los avisos, con los no leídos; se actualiza cada minuto. */
+/** Enlace de la barra superior a los avisos, con los no leídos; se actualiza cada minuto. */
 export function EnlaceAvisos() {
   const contador = useQuery({
     queryKey: [CLAVE_AVISOS, 'contador'],
@@ -16,12 +16,12 @@ export function EnlaceAvisos() {
   const noLeidas = contador.data ?? 0
 
   return (
-    <Link to="/notificaciones" className="relative rounded-md px-2 py-1 text-slate-700 hover:bg-slate-100"
+    <Link to="/notificaciones" className="relative rounded-md px-2 py-1 text-white no-underline hover:bg-white/10"
       aria-label={noLeidas > 0 ? `Avisos, ${noLeidas} sin leer` : 'Avisos'}>
       Avisos
       {noLeidas > 0 && (
         <span aria-hidden="true"
-          className="ml-1 rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-semibold text-white">
+          className="ml-1 rounded-full bg-uce-oro px-1.5 py-0.5 text-xs font-semibold text-uce-noche">
           {noLeidas > 99 ? '99+' : noLeidas}
         </span>
       )}

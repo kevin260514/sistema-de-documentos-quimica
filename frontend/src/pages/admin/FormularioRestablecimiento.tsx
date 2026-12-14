@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '../../api/client'
+import { botonPrincipal, campo } from '../../components/estilos'
 
 interface Props {
   guardando: boolean
@@ -29,7 +30,6 @@ export function FormularioRestablecimiento({ guardando, alGuardar, alCancelar }:
     }
   }
 
-  const campo = 'mt-1 block w-full rounded-md border border-slate-300 px-3 py-2'
   const boton = 'rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50'
 
   return (
@@ -51,7 +51,7 @@ export function FormularioRestablecimiento({ guardando, alGuardar, alCancelar }:
         </label>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <div className="flex gap-2">
-          <button className={boton} type="submit">{guardando ? 'Guardando…' : 'Guardar contraseña temporal'}</button>
+          <button className={botonPrincipal} type="submit">{guardando ? 'Guardando…' : 'Guardar contraseña temporal'}</button>
           <button className={boton} type="button" onClick={alCancelar}>Cancelar</button>
         </div>
       </fieldset>

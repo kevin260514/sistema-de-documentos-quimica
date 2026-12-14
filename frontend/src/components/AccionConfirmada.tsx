@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { boton } from './estilos'
+import { boton, botonPeligro, botonPrincipal } from './estilos'
+
+const ESTILO = { normal: boton, principal: botonPrincipal, peligro: botonPeligro }
 
 interface Props {
   /** Texto del botón inicial. */
@@ -11,17 +13,19 @@ interface Props {
   ejecutando: boolean
   deshabilitada?: boolean
   alConfirmar: () => void
+  /** "principal" para la acción central de la pantalla; "peligro" para cancelar, anular o rechazar. */
+  tono?: keyof typeof ESTILO
 }
 
 /** Una acción que no se puede deshacer: el primer clic pide confirmación y el segundo la ejecuta. */
 export function AccionConfirmada(
-  { etiqueta, pregunta, confirmar, enCurso, ejecutando, deshabilitada, alConfirmar }: Props,
+  { etiqueta, pregunta, confirmar, enCurso, ejecutando, deshabilitada, alConfirmar, tono = 'normal' }: Props,
 ) {
   const [confirmando, setConfirmando] = useState(false)
 
   if (!confirmando) {
     return (
-      <button type="button" className={boton} disabled={deshabilitada} onClick={() => setConfirmando(true)}>
+      <button type="button" className={ESTILO[tono]} disabled={deshabilitada} onClick={() => setConfirmando(true)}>
         {etiqueta}
       </button>
     )
@@ -30,7 +34,7 @@ export function AccionConfirmada(
     <div className="space-y-2">
       <p className="text-sm">{pregunta}</p>
       <div className="flex gap-2">
-        <button type="button" className={boton} disabled={ejecutando || deshabilitada} onClick={alConfirmar}>
+        <button type="button" className={ESTILO[tono]} disabled={ejecutando || deshabilitada} onClick={alConfirmar}>
           {ejecutando ? enCurso : confirmar}
         </button>
         <button type="button" className={boton} disabled={ejecutando} onClick={() => setConfirmando(false)}>

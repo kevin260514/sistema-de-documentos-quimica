@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { boton, campo } from '../../components/estilos'
 import {
   NIVEL_MAXIMO, claveCarreras, claveFicha, guardarFicha, listarCarreras, mensajeDeError, obtenerFicha,
 } from './academico'
+import { boton, botonPrincipal, campo } from '../../components/estilos'
 
 const niveles = Array.from({ length: NIVEL_MAXIMO }, (_, indice) => indice + 1)
 
@@ -76,7 +76,7 @@ export function FichaEstudianteAdmin({ usuarioId }: { usuarioId: string }) {
             </p>
           )}
           <div className="flex gap-2 sm:col-span-3">
-            <button type="submit" className={boton} disabled={guardado.isPending}>Guardar ficha</button>
+            <button type="submit" className={botonPrincipal} disabled={guardado.isPending}>Guardar ficha</button>
             <button type="button" className={boton} disabled={guardado.isPending} onClick={() => setEditando(false)}>
               Cancelar
             </button>
