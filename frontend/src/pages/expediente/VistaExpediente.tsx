@@ -2,11 +2,11 @@ import { useMutation } from '@tanstack/react-query'
 import { AvisoCancelacion } from '../../components/AvisoCancelacion'
 import { AvisoPlazo } from '../../components/AvisoPlazo'
 import { DatosDocumento } from '../../components/DatosDocumento'
+import { EstadoTramite } from '../../components/EstadoTramite'
 import { ResumenTramite } from '../../components/ResumenTramite'
 import { boton } from '../../components/estilos'
 import { formatoFechaHora } from '../../components/formato'
 import type { DocumentoSubido, Requisito } from '../estudiante/documentos'
-import { nombreEstado } from '../estudiante/tramite'
 import {
   NOMBRE_ESTADO_AVAL, descargarAval, descargarDocumento, type AvalEmitido, type Expediente, type RevisionRegistrada,
 } from './expediente'
@@ -31,7 +31,7 @@ export function VistaExpediente({ base, expediente }: Props) {
           {estudiante.cedula} · {estudiante.carrera}, nivel {estudiante.nivel} · {estudiante.correo}
         </p>
         <p className="text-sm text-slate-600">
-          {tramite.periodo} · <span className="font-semibold">{nombreEstado(tramite.estado)}</span>
+          {tramite.periodo} <EstadoTramite estado={tramite.estado} />
         </p>
       </header>
       {tramite.cancelacion && <AvisoCancelacion cancelacion={tramite.cancelacion} />}

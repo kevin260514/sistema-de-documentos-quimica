@@ -1,1 +1,92 @@
+@import "@fontsource-variable/source-sans-3";
+@import "@fontsource-variable/source-serif-4";
 @import "tailwindcss";
+
+/*
+ * Identidad visual de la UCE, tomada de los colores del escudo: azul institucional, oro del aro, verde y rojo del
+ * blasón. Las fuentes van empaquetadas con la aplicación para que funcione en la red interna sin acceso a internet.
+ *
+ * Las paletas estándar de Tailwind se retintan aquí, en un solo lugar: slate pasa a tintes del azul UCE, amber al
+ * oro, green al verde y red al rojo del escudo. Así todas las pantallas toman la identidad sin cambiar sus clases.
+ * Para una pieza nueva con color de marca se usan los tokens uce-* de abajo.
+ */
+@theme {
+  --font-sans: "Source Sans 3 Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-titulo: "Source Serif 4 Variable", Georgia, ui-serif, serif;
+
+  --color-uce-noche: #0e2a57;
+  --color-uce-azul: #1d4f9e;
+  --color-uce-azul-oscuro: #163e7d;
+  --color-uce-oro: #b38a2e;
+  --color-uce-oro-claro: #e9dcb4;
+  --color-uce-verde: #2e7d43;
+  --color-uce-rojo: #c0392b;
+  --color-uce-fondo: #f3f5f9;
+
+  /* Neutros con un tinte del azul institucional. */
+  --color-slate-50: #f6f8fb;
+  --color-slate-100: #edf1f7;
+  --color-slate-200: #dde3ed;
+  --color-slate-300: #c5cfde;
+  --color-slate-400: #95a3ba;
+  --color-slate-500: #66758f;
+  --color-slate-600: #4b5a73;
+  --color-slate-700: #34425a;
+  --color-slate-800: #212d42;
+  --color-slate-900: #142038;
+
+  /* Oro del aro: observaciones, plazos y avisos que piden atención. */
+  --color-amber-50: #fbf7ec;
+  --color-amber-300: #dcc68a;
+  --color-amber-700: #7d5f18;
+
+  /* Verde del escudo: aprobado, listo. */
+  --color-green-50: #eef6f0;
+  --color-green-300: #9fcaa9;
+  --color-green-700: #23633a;
+
+  /* Rojo de la llama: errores y acciones que no se deshacen. */
+  --color-red-600: #c0392b;
+  --color-red-700: #a12d22;
+
+  /* Azul claro para lo no leído. */
+  --color-sky-50: #eaf1fb;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-uce-fondo);
+    color: var(--color-slate-900);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-titulo);
+    letter-spacing: -0.01em;
+  }
+
+  a {
+    color: var(--color-uce-azul);
+    text-underline-offset: 0.2em;
+  }
+
+  /* Foco visible y del mismo color en todo el sistema. */
+  :focus-visible {
+    outline: 2px solid var(--color-uce-azul);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-uce-oro-claro);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

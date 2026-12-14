@@ -1,10 +1,10 @@
 import { type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { boton, campo } from '../../components/estilos'
 import { formatoFecha } from '../../components/formato'
 import {
   cambiarPeriodoActivo, clavePeriodos, crearPeriodo, listarPeriodos, mensajeDeError, type PeriodoAcademico,
 } from './academico'
+import { boton, botonPrincipal, campo } from '../../components/estilos'
 
 /** Períodos académicos: crear y elegir el activo, que es en el que se crean los borradores (SPEC-013). */
 export function PeriodosAdmin() {
@@ -57,7 +57,7 @@ export function PeriodosAdmin() {
           <input className={campo} name="fechaFin" type="date" required />
         </label>
         <div className="sm:col-span-4">
-          <button type="submit" className={boton} disabled={creacion.isPending}>
+          <button type="submit" className={botonPrincipal} disabled={creacion.isPending}>
             {creacion.isPending ? 'Creando…' : 'Crear período'}
           </button>
         </div>

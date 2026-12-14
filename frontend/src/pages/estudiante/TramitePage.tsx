@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { AvisoCancelacion } from '../../components/AvisoCancelacion'
 import { AvisoPlazo } from '../../components/AvisoPlazo'
+import { EstadoTramite } from '../../components/EstadoTramite'
 import { ResumenTramite } from '../../components/ResumenTramite'
 import { boton } from '../../components/estilos'
 import { formatoFechaHora } from '../../components/formato'
@@ -12,7 +13,7 @@ import { CancelacionPropia } from './CancelacionPropia'
 import { DocumentosEtapa } from './DocumentosEtapa'
 import { EnvioEtapa } from './EnvioEtapa'
 import { FormularioBorrador } from './FormularioBorrador'
-import { claveTramite, nombreEstado, obtenerTramite, tieneEvidencias, type DetalleTramite } from './tramite'
+import { claveTramite, obtenerTramite, tieneEvidencias, type DetalleTramite } from './tramite'
 
 export function TramitePage() {
   const { id = '' } = useParams()
@@ -49,7 +50,7 @@ export function TramitePage() {
           <header className="space-y-1">
             <h2 className="text-xl font-semibold">{tramite.data.entidad?.nombre ?? 'Pasantía sin entidad asignada'}</h2>
             <p className="text-sm text-slate-600">
-              {tramite.data.periodo} · <span className="font-semibold">{nombreEstado(tramite.data.estado)}</span>
+              {tramite.data.periodo} <EstadoTramite estado={tramite.data.estado} />
             </p>
           </header>
           {tramite.data.observacion && (

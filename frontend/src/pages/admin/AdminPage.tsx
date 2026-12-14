@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
 import type { Rol } from '../../types'
-import { boton } from '../../components/estilos'
 import { CarrerasAdmin } from './CarrerasAdmin'
 import { FichaEstudianteAdmin } from './FichaEstudianteAdmin'
 import { FormularioAltaUsuario } from './FormularioAltaUsuario'
@@ -11,6 +10,7 @@ import { FormularioRestablecimiento } from './FormularioRestablecimiento'
 import { HistorialCuenta } from './HistorialCuenta'
 import { PeriodosAdmin } from './PeriodosAdmin'
 import { Paginacion } from '../../components/Paginacion'
+import { barraPestanas, boton, botonPrincipal, campo, pestana } from '../../components/estilos'
 
 interface ResumenUsuario {
   id: string
@@ -58,11 +58,10 @@ export function AdminPage() {
   if (!usuario) return null
   return (
     <div className="space-y-6">
-      <nav aria-label="Secciones de administración" className="flex gap-2 border-b border-slate-200 pb-2">
+      <nav aria-label="Secciones de administración" className={barraPestanas}>
         {secciones.map(({ clave, etiqueta }) => (
           <button key={clave} type="button" aria-current={seccion === clave ? 'page' : undefined}
-            className={`${boton} ${seccion === clave ? 'bg-slate-900 text-white hover:bg-slate-800' : ''}`}
-            onClick={() => setSeccion(clave)}>
+            className={pestana(seccion === clave)} onClick={() => setSeccion(clave)}>
             {etiqueta}
           </button>
         ))}
@@ -355,7 +354,7 @@ function FormularioRoles({ roles, guardando, error, alGuardar, alCancelar }: {
         {seleccion.length === 0 && <p className="text-sm">Selecciona al menos un rol.</p>}
         {error && <p role="alert" className="text-sm text-red-700">No se pudieron guardar los roles.</p>}
         <div className="flex gap-2">
-          <button type="submit" className={boton} disabled={sinCambios || seleccion.length === 0}>
+          <button type="submit" className={botonPrincipal} disabled={sinCambios || seleccion.length === 0}>
             {guardando ? 'Guardando…' : 'Guardar roles'}
           </button>
           <button type="button" className={boton} onClick={alCancelar}>Cancelar</button>
@@ -388,7 +387,6 @@ function FormularioEdicion({ cuenta, guardando, error, alGuardar, alCancelar }: 
     })
   }
 
-  const campo = 'mt-1 block w-full rounded-md border border-slate-300 px-3 py-2'
   return (
     <form onSubmit={guardar} aria-label="Editar datos personales">
       <fieldset disabled={guardando} className="space-y-3">
@@ -406,7 +404,7 @@ function FormularioEdicion({ cuenta, guardando, error, alGuardar, alCancelar }: 
         </label>
         {error && <p role="alert" className="text-sm text-red-700">{mensaje}</p>}
         <div className="flex gap-2">
-          <button type="submit" className={boton}>{guardando ? 'Guardando…' : 'Guardar cambios'}</button>
+          <button type="submit" className={botonPrincipal}>{guardando ? 'Guardando…' : 'Guardar cambios'}</button>
           <button type="button" className={boton} onClick={alCancelar}>Cancelar</button>
         </div>
       </fieldset>

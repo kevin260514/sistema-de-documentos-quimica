@@ -44,7 +44,7 @@ export function GeneracionAval({ expediente, alGenerar, alRecargar }: Props) {
             : 'No pudimos generar el aval. Inténtalo de nuevo.'}
         </p>
       )}
-      <AccionConfirmada etiqueta="Generar aval" confirmar="Sí, generar" enCurso="Generando…"
+      <AccionConfirmada tono="principal" etiqueta="Generar aval" confirmar="Sí, generar" enCurso="Generando…"
         pregunta={'Se le asignará el siguiente número de aval del año y pasará a la firma del Subdecanato. '
           + '¿Generar ahora?'}
         ejecutando={generacion.isPending} alConfirmar={() => generacion.mutate()} />

@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { ApiError } from '../../api/client'
-import { boton, campo } from '../../components/estilos'
 import type { Etapa } from '../../types'
 import type { Decision, Expediente } from '../expediente/expediente'
 import type { AlActualizar } from '../expediente/PaginaExpediente'
 import { revisarSolicitud } from './solicitudes'
+import { boton, botonPrincipal, campo } from '../../components/estilos'
 
 const MAX_COMENTARIO = 2000
 
@@ -66,7 +66,7 @@ export function DecisionSolicitud({ expediente, etapa, alDecidir, alRecargar }: 
         </label>
         {aviso && <p role="alert" className="text-sm text-red-700">{aviso}</p>}
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className={boton} disabled={conflicto}>
+          <button type="submit" className={botonPrincipal} disabled={conflicto}>
             {revision.isPending ? 'Registrando…' : 'Registrar decisión'}
           </button>
           {conflicto && <button type="button" className={boton} onClick={alRecargar}>Cargar datos actuales</button>}
