@@ -30,21 +30,11 @@ import java.util.UUID;
 public class RefreshTokenTransactionService
         implements RefreshTokenOperations {
 
-    private final RefreshTokenRepository
-        refreshTokenRepository;
-
-    private final UsuarioRepository
-        usuarioRepository;
-
-    private final RefreshTokenGenerator
-        tokenGenerator;
-
-    private final RefreshTokenHasher
-        tokenHasher;
-
-    private final AuthenticationLockPolicy
-        authenticationLockPolicy;
-
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final RefreshTokenGenerator tokenGenerator;
+    private final RefreshTokenHasher tokenHasher;
+    private final AuthenticationLockPolicy authenticationLockPolicy;
     private final Clock clock;
 
     public RefreshTokenTransactionService(
@@ -55,51 +45,48 @@ public class RefreshTokenTransactionService
         AuthenticationLockPolicy authenticationLockPolicy,
         Clock clock
     ) {
+        this.refreshTokenRepository = Objects.requireNonNull(
+            refreshTokenRepository,
+            "refreshTokenRepository"
+        );
 
-        this.refreshTokenRepository =
-            Objects.requireNonNull(
-                refreshTokenRepository,
-                "refreshTokenRepository"
-            );
+        this.usuarioRepository = Objects.requireNonNull(
+            usuarioRepository,
+            "usuarioRepository"
+        );
 
-        this.usuarioRepository =
-            Objects.requireNonNull(
-                usuarioRepository,
-                "usuarioRepository"
-            );
+        this.tokenGenerator = Objects.requireNonNull(
+            tokenGenerator,
+            "tokenGenerator"
+        );
 
-        this.tokenGenerator =
-            Objects.requireNonNull(
-                tokenGenerator,
-                "tokenGenerator"
-            );
+        this.tokenHasher = Objects.requireNonNull(
+            tokenHasher,
+            "tokenHasher"
+        );
 
-        this.tokenHasher =
-            Objects.requireNonNull(
-                tokenHasher,
-                "tokenHasher"
-            );
+        this.authenticationLockPolicy = Objects.requireNonNull(
+            authenticationLockPolicy,
+            "authenticationLockPolicy"
+        );
 
-        this.authenticationLockPolicy =
-            Objects.requireNonNull(
-                authenticationLockPolicy,
-                "authenticationLockPolicy"
-            );
-
-        this.clock =
-            Objects.requireNonNull(
-                clock,
-                "clock"
-            );
+        this.clock = Objects.requireNonNull(
+            clock,
+            "clock"
+        );
     }
 
     // ========================================================
     // TOKEN ROTATION
     // ========================================================
 
+    /**
+     * Participates in the session transaction to guarantee
+     * atomic refresh and access token issuance.
+     */
     @Override
     @Transactional(
-        propagation = Propagation.REQUIRES_NEW,
+        propagation = Propagation.REQUIRED,
         timeout =
             AuthenticationLockPolicy.TRANSACTION_TIMEOUT_SECONDS
     )
@@ -164,8 +151,7 @@ public class RefreshTokenTransactionService
 
         Instant ahora = obtenerInstanteActual();
 
-        // Detectar tokens que ya fueron utilizados
-        // exitosamente en una rotacion anterior.
+        // Detect previously rotated tokens.
 
         if (tokenActual.fueRotado()) {
 
@@ -249,11 +235,11 @@ public class RefreshTokenTransactionService
         );
 
         /*
-         * PostgreSQL permite un solo token no revocado
-         * por familia.
+         * PostgreSQL permits only one non-revoked token
+         * per session family.
          *
-         * La revocacion debe llegar a la base de datos
-         * antes de insertar el sucesor.
+         * Persist the revocation before inserting
+         * the successor within the same transaction.
          */
 
         refreshTokenRepository.flush();
@@ -307,10 +293,11 @@ public class RefreshTokenTransactionService
         }
 
         /*
-         * No lanzar una excepcion en esta transaccion.
+         * Return a rejection result instead of throwing
+         * an exception here.
          *
-         * La revocacion debe confirmarse antes de
-         * comunicar el rechazo al cliente.
+         * The session coordinator must preserve this
+         * revocation when rejecting the refresh request.
          */
 
         return fallo(

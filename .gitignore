@@ -10,9 +10,11 @@
 *.key
 
 # ===== Archivos subidos / datos locales =====
+# Documentos de los estudiantes: nunca al repositorio, se ejecute el backend desde la raíz o desde backend/.
 /data/
 /archivos/
 /uploads/
+backend/data/
 *.dump
 *.sql.gz
 infra/respaldos/*
@@ -64,3 +66,6 @@ docker-compose.override.yml
 *.tmp
 *.swp
 *.bak
+
+# Local TLS configuration
+/infra/tls/

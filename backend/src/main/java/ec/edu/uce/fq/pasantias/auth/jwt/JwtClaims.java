@@ -1,4 +1,3 @@
-
 package ec.edu.uce.fq.pasantias.auth.jwt;
 
 public final class JwtClaims {
@@ -31,6 +30,8 @@ public final class JwtClaims {
 
     public static final String PASSWORD_CHANGE_REQUIRED =
         "password_change_required";
+
+    public static final String SESSION_ID = "sid";
 
     public static final String ROLE_PREFIX = "ROLE_";
 

@@ -55,6 +55,21 @@ springdoc:
     path: /api/swagger-ui.html
 
 app:
+  notificaciones:
+    # Enlace que llevan los correos. En producción, la URL pública del sistema.
+    url-aplicacion: ${APP_URL:http://localhost:5173}
+    remitente: ${MAIL_REMITENTE:no-responder@pasantias-fq.local}
+    # Cada minuto; "-" desactiva el envío de correos (los avisos se siguen registrando).
+    envio-cron: ${NOTIFICACIONES_ENVIO_CRON:0 * * * * *}
+    max-intentos: 5
+
+  # Plazo para corregir un trámite observado (SPEC-020), en días naturales.
+  plazos:
+    dias-correccion: ${PLAZO_DIAS_CORRECCION:15}
+    dias-aviso: ${PLAZO_DIAS_AVISO:3}
+    # Cada hora, al minuto 5; "-" desactiva avisos y vencimientos automáticos.
+    cron: ${PLAZOS_CRON:0 5 * * * *}
+
   jwt:
     secret: ${JWT_SECRET}
     expiracion-minutos: ${JWT_EXPIRACION_MINUTOS:15}

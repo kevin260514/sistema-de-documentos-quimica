@@ -52,6 +52,12 @@ class EstadoPasantiaTest {
     }
 
     @Test
+    void soloLosEstadosObservadosEsperanCorreccion() {
+        assertThat(EstadoPasantia.values()).filteredOn(EstadoPasantia::esperaCorreccion)
+            .containsExactlyInAnyOrder(EstadoPasantia.OBSERVADA, EstadoPasantia.EVIDENCIAS_OBSERVADAS);
+    }
+
+    @Test
     void validarTransicionLanzaExcepcionSiNoEsValida() {
         assertThatThrownBy(() -> EstadoPasantia.FINALIZADA.validarTransicion(EstadoPasantia.ENVIADA))
             .isInstanceOf(TransicionInvalidaException.class)

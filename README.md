@@ -2,7 +2,7 @@
 
 Sistema web para digitalizar el tramite de pasantias de la Facultad de Quimica de la Universidad Central del Ecuador: desde la solicitud del estudiante hasta el aval firmado de forma manuscrita y digitalizado por el subdecano.
 
-> Estado: **Línea base MVP v1.2 (Sprint 0)**. La implementación y los controles de producción están pendientes de verificación.
+> Estado: **v0.1.0**, primera versión estable. El trámite completo funciona de principio a fin; los controles de producción (HTTPS verificado, respaldos, suplencias) están pendientes, así que solo debe usarse con datos ficticios. Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 ## Flujo general
 
@@ -15,28 +15,38 @@ Sistema web para digitalizar el tramite de pasantias de la Facultad de Quimica d
 
 ## Roles
 
-Estudiante, Secretario, Subdecano y Administrador; suplencias temporales de Secretaría y Subdecanato.
+Estudiante, Secretario, Subdecano y Administrador. Las suplencias temporales de Secretaría y Subdecanato están pendientes.
+
+## Qué incluye
+
+- **Estudiante:** borrador de la solicitud, documentos en PDF, envío y reenvío tras una observación, evidencias, cancelación y descarga del aval firmado.
+- **Secretaría:** bandeja de pendientes, expediente, aprobar u observar cada etapa, generar o anular el aval, cancelar trámites y buscar cualquier trámite enviado.
+- **Subdecanato:** firmar a mano el aval y subir el escaneado, o rechazarlo con motivo.
+- **Administración:** cuentas y roles, carreras, períodos académicos y fichas de estudiante.
+- **Para todos:** avisos en el sistema y por correo en cada cambio de estado, plazo de 15 días para corregir con aviso previo y vencimiento automático, y auditoría de solo inserción.
 
 ## Tecnologias
 
 | Capa | Tecnologia |
 |---|---|
-| Backend | Java 21, Spring Boot 4.x (según pom.xml), Spring Security + JWT, Spring Data JPA, Flyway |
-| Firma y PDF | Apache PDFBox, BouncyCastle, Thymeleaf + OpenHTMLtoPDF |
-| Frontend | React + TypeScript (Vite), React Router, TanStack Query |
+| Backend | Java 21, Spring Boot 4 (Spring Security + JWT, JdbcClient y Spring Data JPA, Flyway, Spring Mail) |
+| PDF del aval | Generador propio sin dependencias (`documento/pdf`); la firma es manuscrita y escaneada ([ADR 0002](docs/decisiones/0002-firma-manuscrita-escaneada.md)) |
+| Frontend | React + TypeScript (Vite), React Router, TanStack Query, Tailwind CSS |
 | Base de datos | PostgreSQL 16 |
-| Infraestructura | Docker Compose, nginx |
+| Pruebas | JUnit 5, Testcontainers (PostgreSQL real), MockMvc, ArchUnit |
+| Infraestructura | Docker Compose, nginx, Mailpit para los correos de desarrollo |
 
 ## Estructura del repositorio
 
 ```
 pasantias-fq/
-├── backend/     API REST con Spring Boot
-├── frontend/    Aplicacion web con React
-├── docs/        API, reglas de negocio, manuales y decisiones
-├── infra/       nginx y respaldos
-├── .env.example Variables de entorno de ejemplo
-└── CONTRIBUTING.md  Guia de ramas y commits
+├── backend/        API REST con Spring Boot
+├── frontend/       Aplicacion web con React
+├── docs/           API, reglas de negocio, especificaciones (SPEC) y decisiones (ADR)
+├── scripts/        Arranque de la demo local en Windows
+├── .env.example    Variables de entorno de ejemplo
+├── CHANGELOG.md    Cambios de cada version
+└── CONTRIBUTING.md Guia de ramas y commits
 ```
 
 ## Requisitos previos
@@ -47,7 +57,21 @@ pasantias-fq/
 - Node.js 20 o superior (para desarrollar el frontend)
 - IntelliJ IDEA o similar
 
-## Como arrancar (cuando el Sprint 0 este listo)
+## Como arrancar
+
+### Demo local en Windows (recomendada para probar)
+
+Desde la raíz del proyecto, cada script en su propia ventana de PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\demo-backend.ps1    # PostgreSQL, Mailpit y backend
+powershell -ExecutionPolicy Bypass -File scripts\demo-datos.ps1      # cuentas de prueba (con el backend ya arriba)
+powershell -ExecutionPolicy Bypass -File scripts\demo-frontend.ps1   # http://localhost:5173
+```
+
+Los correos de los avisos se ven en http://localhost:8025 (Mailpit). La contraseña de las cuentas de prueba está al inicio de `scripts/demo-datos.ps1`.
+
+### Con Docker Compose
 
 ```bash
 # 1. Clonar
@@ -64,12 +88,15 @@ docker compose up --build
 
 La configuración actual es de desarrollo HTTP. El MVP exige HTTPS en red local; no usar datos reales hasta acreditar los controles de despliegue.
 
+Los plazos se ajustan con `PLAZO_DIAS_CORRECCION` y `PLAZO_DIAS_AVISO` en `.env`.
+
 ## Documentacion
 
 - Reglas de negocio: `docs/negocio/`
-- Contrato de la API: `docs/api/`
-- Decisiones tecnicas: `docs/decisiones/`
-- Manuales de usuario: `docs/manuales/`
+- Contrato de la API: `docs/api/`; con el backend arriba, también en http://localhost:8080/api/swagger-ui.html
+- Especificación de cada funcionalidad: `docs/specifications/` (SPEC-001 a SPEC-020)
+- Decisiones técnicas: `docs/decisiones/`
+- Manuales de usuario: pendientes
 
 ## Trabajo en equipo
 

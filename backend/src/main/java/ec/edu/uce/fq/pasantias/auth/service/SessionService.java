@@ -1,6 +1,7 @@
 
 package ec.edu.uce.fq.pasantias.auth.service;
 
+import ec.edu.uce.fq.pasantias.auth.exception.InvalidCredentialsException;
 import ec.edu.uce.fq.pasantias.auth.exception.InvalidRefreshTokenException;
 import ec.edu.uce.fq.pasantias.auth.jwt.JwtService;
 import ec.edu.uce.fq.pasantias.auth.model.AccessToken;
@@ -20,14 +21,18 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Coordinates authentication and session management.
+ *
+ * Ensures atomic access and refresh token issuance,
+ * while preserving expected security-related rejections.
+ */
 @Service
 @Transactional(propagation = Propagation.NEVER)
 public class SessionService {
 
     private final AuthenticationService authenticationService;
-
     private final JwtService jwtService;
-
     private final RefreshTokenOperations refreshTokenOperations;
 
     public SessionService(
@@ -36,29 +41,39 @@ public class SessionService {
         RefreshTokenOperations refreshTokenOperations
     ) {
 
-        this.authenticationService =
-            Objects.requireNonNull(
-                authenticationService,
-                "authenticationService"
-            );
+        this.authenticationService = Objects.requireNonNull(
+            authenticationService,
+            "authenticationService"
+        );
 
-        this.jwtService =
-            Objects.requireNonNull(
-                jwtService,
-                "jwtService"
-            );
+        this.jwtService = Objects.requireNonNull(
+            jwtService,
+            "jwtService"
+        );
 
-        this.refreshTokenOperations =
-            Objects.requireNonNull(
-                refreshTokenOperations,
-                "refreshTokenOperations"
-            );
+        this.refreshTokenOperations = Objects.requireNonNull(
+            refreshTokenOperations,
+            "refreshTokenOperations"
+        );
     }
 
     // =====================================================
     // SESSION LOGIN
     // =====================================================
 
+    /**
+     * Authenticates credentials and issues both tokens
+     * within a single transaction.
+     *
+     * Expected credential rejections preserve failed
+     * authentication attempts and account lockouts.
+     */
+    @Transactional(
+        propagation = Propagation.REQUIRES_NEW,
+        timeout =
+            AuthenticationLockPolicy.TRANSACTION_TIMEOUT_SECONDS,
+        noRollbackFor = InvalidCredentialsException.class
+    )
     public SessionResult iniciarSesion(
         AuthCredentials credentials,
         String ip
@@ -101,6 +116,19 @@ public class SessionService {
     // SESSION REFRESH
     // =====================================================
 
+    /**
+     * Rotates the refresh token and issues a new access
+     * token within the same transaction.
+     *
+     * Expected refresh token rejections preserve
+     * security-related session revocations.
+     */
+    @Transactional(
+        propagation = Propagation.REQUIRES_NEW,
+        timeout =
+            AuthenticationLockPolicy.TRANSACTION_TIMEOUT_SECONDS,
+        noRollbackFor = InvalidRefreshTokenException.class
+    )
     public SessionResult renovarSesion(
         String tokenValue,
         String ip
@@ -166,7 +194,7 @@ public class SessionService {
     }
 
     // =====================================================
-    // SESSION CONSTRUCTION
+    // ATOMIC SESSION CONSTRUCTION
     // =====================================================
 
     private SessionResult construirSesion(
@@ -184,55 +212,16 @@ public class SessionService {
             "refreshToken"
         );
 
-        try {
-
-            AccessToken accessToken =
-                jwtService.generarAccessToken(
-                    authentication
-                );
-
-            return new SessionResult(
+        AccessToken accessToken =
+            jwtService.generarAccessToken(
                 authentication,
-                accessToken,
                 refreshToken
             );
 
-        } catch (RuntimeException exception) {
-
-            revocarSesionPorError(
-                refreshToken,
-                exception
-            );
-
-            throw exception;
-        }
-    }
-
-    // =====================================================
-    // COMPENSATING REVOCATION
-    // =====================================================
-
-    private void revocarSesionPorError(
-        RefreshTokenResult refreshToken,
-        RuntimeException errorOriginal
-    ) {
-
-        try {
-
-            refreshTokenOperations.revocarSesion(
-                refreshToken.usuarioId(),
-                refreshToken.familiaId()
-            );
-
-        } catch (RuntimeException errorRevocacion) {
-
-            if (errorOriginal != errorRevocacion) {
-
-                errorOriginal.addSuppressed(
-                    errorRevocacion
-                );
-            }
-        }
+        return new SessionResult(
+            authentication,
+            accessToken,
+            refreshToken
+        );
     }
 }
-

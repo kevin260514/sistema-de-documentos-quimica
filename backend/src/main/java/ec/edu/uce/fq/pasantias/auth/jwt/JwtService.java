@@ -1,8 +1,8 @@
-
 package ec.edu.uce.fq.pasantias.auth.jwt;
 
 import ec.edu.uce.fq.pasantias.auth.model.AccessToken;
 import ec.edu.uce.fq.pasantias.auth.model.AuthResult;
+import ec.edu.uce.fq.pasantias.auth.model.RefreshTokenResult;
 import ec.edu.uce.fq.pasantias.config.AppProperties;
 import ec.edu.uce.fq.pasantias.usuario.AuthOrigen;
 
@@ -61,6 +61,25 @@ public class JwtService {
         AuthResult authResult
     ) {
 
+        return generarToken(authResult, null);
+    }
+
+    public AccessToken generarAccessToken(
+        AuthResult authResult,
+        RefreshTokenResult refreshToken
+    ) {
+        Objects.requireNonNull(refreshToken, "refreshToken");
+        Objects.requireNonNull(authResult, "authResult");
+        if (!authResult.usuarioId().equals(refreshToken.usuarioId())) {
+            throw new IllegalArgumentException("Sesion inconsistente");
+        }
+        return generarToken(authResult, refreshToken);
+    }
+
+    private AccessToken generarToken(
+        AuthResult authResult,
+        RefreshTokenResult refreshToken
+    ) {
         validarResultado(authResult);
 
         Instant issuedAt = clock.instant()
@@ -71,12 +90,24 @@ public class JwtService {
             ChronoUnit.MINUTES
         );
 
+        if (refreshToken != null) {
+            Instant limite = refreshToken.expiresAt()
+                .truncatedTo(ChronoUnit.SECONDS);
+            if (limite.isBefore(expiresAt)) {
+                expiresAt = limite;
+            }
+            if (!expiresAt.isAfter(issuedAt)) {
+                throw new IllegalStateException("Sesion expirada");
+            }
+        }
+
         JwsHeader header = construirEncabezado();
 
         JwtClaimsSet claims = construirClaims(
             authResult,
             issuedAt,
-            expiresAt
+            expiresAt,
+            refreshToken
         );
 
         Jwt jwt = jwtEncoder.encode(
@@ -127,7 +158,8 @@ public class JwtService {
     private JwtClaimsSet construirClaims(
         AuthResult authResult,
         Instant issuedAt,
-        Instant expiresAt
+        Instant expiresAt,
+        RefreshTokenResult refreshToken
     ) {
 
         List<String> roles = authResult.roles()
@@ -136,7 +168,7 @@ public class JwtService {
             .sorted()
             .toList();
 
-        return JwtClaimsSet.builder()
+        JwtClaimsSet.Builder builder = JwtClaimsSet.builder()
 
             .subject(
                 authResult.usuarioId().toString()
@@ -171,8 +203,15 @@ public class JwtService {
             .claim(
                 JwtClaims.PASSWORD_CHANGE_REQUIRED,
                 authResult.debeCambiarPassword()
-            )
+            );
 
-            .build();
+        if (refreshToken != null) {
+            builder.claim(
+                JwtClaims.SESSION_ID,
+                refreshToken.familiaId().toString()
+            );
+        }
+
+        return builder.build();
     }
 }

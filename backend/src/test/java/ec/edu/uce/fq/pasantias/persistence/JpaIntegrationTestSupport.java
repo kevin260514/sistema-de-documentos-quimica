@@ -96,6 +96,16 @@ public abstract class JpaIntegrationTestSupport {
             "app.jwt.audience",
             () -> "pasantias-fq-api-test"
         );
+
+        // Sin tareas programadas: las pruebas de avisos y de plazos las invocan directamente.
+        registry.add(
+            "app.notificaciones.envio-cron",
+            () -> "-"
+        );
+        registry.add(
+            "app.plazos.cron",
+            () -> "-"
+        );
     }
 
     private static String generarSecretoJwtPruebas() {

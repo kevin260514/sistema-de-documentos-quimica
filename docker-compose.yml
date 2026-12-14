@@ -47,6 +47,11 @@ services:
       MAIL_PORT: ${MAIL_PORT:-1025}
       MAIL_USER: ${MAIL_USER:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      # Avisos por correo (SPEC-017): remitente y enlace que llevan los correos
+      MAIL_REMITENTE: ${MAIL_REMITENTE:-no-responder@pasantias-fq.local}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      PLAZO_DIAS_CORRECCION: ${PLAZO_DIAS_CORRECCION:-15}
+      PLAZO_DIAS_AVISO: ${PLAZO_DIAS_AVISO:-3}
 
       # Application timezone
       TZ: ${TZ:-America/Guayaquil}

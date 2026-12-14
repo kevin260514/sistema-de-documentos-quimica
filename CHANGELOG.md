@@ -1,0 +1,49 @@
+# Cambios
+
+Este archivo sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/). Cada versión estable se publica en `main` con su etiqueta `vX.Y.Z`.
+
+## [0.1.0] - 2026-12-13
+
+Primera versión estable: el trámite de pasantía completo, desde la solicitud del estudiante hasta el aval firmado, con sus excepciones. **Datos ficticios únicamente**: los controles de producción (HTTPS verificado, respaldos, suplencias) están pendientes.
+
+### Cuentas y seguridad
+
+- Inicio de sesión con JWT de corta duración y renovación con refresh token rotativo; cierre de sesión y revocación al cambiar roles (SPEC-004 a SPEC-008).
+- Bloqueo temporal tras intentos fallidos y cambio obligatorio de la contraseña temporal.
+- Administración de cuentas: alta con rol inicial, edición de datos, estado, roles, restablecimiento de contraseña e historial auditado.
+- Administración de carreras, períodos académicos y fichas de estudiante (SPEC-013).
+- Auditoría de solo inserción con actor y rol efectivo en cada acción (RN30).
+
+### Trámite del estudiante
+
+- Borrador de la solicitud con la entidad receptora identificada por RUC o cédula (SPEC-009).
+- Documentos de la solicitud en PDF, con nombre seguro y tamaño máximo (SPEC-010).
+- Envío a Secretaría (T01) y reenvío tras una observación (T04) (SPEC-011, SPEC-014).
+- Evidencias de la pasantía: subir, enviar y reenviar (T06, T10) (SPEC-015).
+- Descarga del aval firmado.
+- Cancelación del trámite con motivo (T17); después se puede empezar otro (SPEC-018).
+
+### Secretaría
+
+- Bandeja de lo que espera una acción y expediente completo del trámite (SPEC-012).
+- Aprobar u observar la solicitud (T02, T03) y las evidencias (T08, T09).
+- Generar el aval en PDF con numeración anual (T12), anularlo antes de la firma (T19, A04) y cancelar trámites (T17) (SPEC-016, SPEC-018).
+- Búsqueda de todos los trámites enviados por estudiante, cédula, entidad, estado y período (SPEC-019).
+
+### Subdecanato
+
+- Avales pendientes de firma: descargar, firmar a mano y subir el escaneado (T13), o rechazar con motivo (T14) (SPEC-016, ADR 0002).
+
+### Avisos y plazos
+
+- Aviso en el sistema y por correo en cada cambio de estado, con bandeja de salida y reintentos (SPEC-017).
+- Plazo de 15 días para corregir un trámite observado, aviso 3 días antes y vencimiento automático (T05, T11) (SPEC-020).
+
+### Pendiente para próximas versiones
+
+- Suplencias de Secretaría y Subdecanato (RN28) y doble autorización (T15, T18, A05).
+- Plazo de entrega de evidencias (T07) y demás parámetros institucionales por confirmar con la Facultad.
+- HTTPS verificado, respaldos cifrados y manuales de usuario.
+- Firma electrónica PAdES (Fase 2).
+
+[0.1.0]: https://github.com/kevin260514/sistema-de-documentos-quimica/releases/tag/v0.1.0

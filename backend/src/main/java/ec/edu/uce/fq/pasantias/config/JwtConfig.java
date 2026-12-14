@@ -1,9 +1,10 @@
-
 package ec.edu.uce.fq.pasantias.config;
 
 import ec.edu.uce.fq.pasantias.auth.jwt.JwtClaimsValidator;
 import ec.edu.uce.fq.pasantias.auth.jwt.JwtPropertiesValidator;
 import ec.edu.uce.fq.pasantias.auth.jwt.JwtStrictClaimsConverter;
+import ec.edu.uce.fq.pasantias.auth.jwt.SessionAccessValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -63,8 +64,25 @@ public class JwtConfig {
         return new JwtStrictClaimsConverter();
     }
 
-    @Bean
-    JwtDecoder jwtDecoder(
+    @Bean(name = "jwtDecoder")
+    JwtDecoder sessionAwareJwtDecoder(
+        @Qualifier("jwtSecretKey") SecretKey secretKey,
+        JwtClaimsValidator claimsValidator,
+        JwtStrictClaimsConverter claimsConverter,
+        SessionAccessValidator sessionValidator
+    ) {
+        NimbusJwtDecoder decoder = jwtDecoder(
+            secretKey, claimsValidator, claimsConverter
+        );
+        decoder.setJwtValidator(jwt -> {
+            OAuth2TokenValidatorResult result = claimsValidator.validate(jwt);
+            return result.hasErrors() ? result : sessionValidator.validate(jwt);
+        });
+        return decoder;
+    }
+
+    // Cryptographic decoder factory, not a Spring bean.
+    NimbusJwtDecoder jwtDecoder(
         @Qualifier("jwtSecretKey")
         SecretKey secretKey,
         JwtClaimsValidator claimsValidator,
@@ -88,4 +106,3 @@ public class JwtConfig {
         return decoder;
     }
 }
-
