@@ -2,7 +2,7 @@
 services:
   backend:
     environment:
-      APP_SECURITY_AUTH_API_ENABLED: "false"
+      APP_SECURITY_AUTH_API_ENABLED: "true"
       APP_SECURITY_ALLOWED_ORIGINS: "https://localhost:8443"
 
   frontend:
