@@ -26,3 +26,7 @@ La sección de consulta permite encontrar trámites enviados en cualquier estado
 ## Cancelaciones y auditoría
 
 La acción de cancelar para Secretaría solicita un motivo. Consulta el historial del expediente para entender las decisiones previas. No compartas documentos descargados fuera del trámite institucional.
+
+## Pantalla de referencia
+
+![Pantalla de secretaria de la demo con datos ficticios](capturas/secretaria.png)

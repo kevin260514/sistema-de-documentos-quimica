@@ -14,3 +14,7 @@ Si el documento tiene errores, usa **Rechazar** y escribe el motivo para que Sec
 ## Alcance de la firma
 
 La versión actual utiliza firma manuscrita y carga del escaneo. No es firma electrónica PAdES. Si el aval ya está firmado, su anulación requiere las autorizaciones institucionales que defina la Facultad; no intentes resolver ese caso fuera del procedimiento vigente.
+
+## Pantalla de referencia
+
+![Pantalla de subdecanato de la demo con datos ficticios](capturas/subdecanato.png)

@@ -19,3 +19,7 @@
 - La habilitación de tipos documentales, plantillas y plazos depende de la configuración institucional y de las decisiones de la Facultad.
 - No uses cuentas de prueba para operaciones reales ni compartas contraseñas temporales por correo abierto.
 - Antes de cambios masivos, confirma que existe un respaldo recuperable siguiendo `docs/operacion/respaldos.md`.
+
+## Pantalla de referencia
+
+![Pantalla de administracion de la demo con datos ficticios](capturas/administracion.png)
