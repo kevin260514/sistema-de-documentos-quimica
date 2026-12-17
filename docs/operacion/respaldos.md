@@ -36,6 +36,10 @@ powershell -ExecutionPolicy Bypass -File scripts\respaldar.ps1 `
 
 El proceso falla de forma segura si no se incluye `-ConfirmarRestauracion`. Tras restaurar, verifica que Flyway no reporte migraciones pendientes, inicia sesión con una cuenta de prueba, abre un expediente existente y descarga al menos un documento y un aval. Registra fecha, respaldo restaurado, duración y resultado. Un respaldo solo cuenta como recuperable después de completar esta prueba en un ambiente vacío.
 
+### Verificación local
+
+El 17-12-2026 se probó el script completo en un proyecto Docker aislado y desechable: se cifró un respaldo con `age`, se vació el esquema y el volumen de archivos, y se restauró desde el paquete cifrado. La verificación recuperó las cuatro cuentas ficticias, Flyway en versión 18 y un archivo de prueba. Esta comprobación valida el procedimiento local; cada operador debe repetirla en el entorno de destino antes de depender de respaldos operativos.
+
 ## Límites
 
 - Se respaldan PostgreSQL y `/data/archivos`; no se incluyen `.env`, certificados TLS, configuración del host ni Mailpit.
