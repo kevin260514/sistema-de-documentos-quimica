@@ -1,8 +1,9 @@
 package ec.edu.uce.fq.pasantias.domain.workflow;
 
+import ec.edu.uce.fq.pasantias.pasantia.EstadoPasantia;
 import java.util.Objects;
 import java.util.Set;
-import static ec.edu.uce.fq.pasantias.domain.workflow.EstadoTramite.*;
+import static ec.edu.uce.fq.pasantias.pasantia.EstadoPasantia.*;
 
  /**
   * Matriz estructural de transiciones v1.2. No autoriza por sí sola:
@@ -15,8 +16,8 @@ public final class MaquinaTramite {
         T01, T02, T03, T04, T05, T06, T07, T08, T09, T10,
         T11, T12, T13, T14, T15, T16, T17, T18, T19
     }
-    public static boolean permite(Evento evento, EstadoTramite origen,
-                                  EstadoTramite destino, RolOperativo rol) {
+    public static boolean permite(Evento evento, EstadoPasantia origen,
+                                  EstadoPasantia destino, RolOperativo rol) {
         Objects.requireNonNull(evento);
         Objects.requireNonNull(origen);
         Objects.requireNonNull(destino);
@@ -47,8 +48,8 @@ public final class MaquinaTramite {
             case T19 -> coincide(origen,destino,rol,AVAL_PENDIENTE_FIRMA,EVIDENCIAS_APROBADAS,RolOperativo.SECRETARIO);
         };
     }
-    private static boolean coincide(EstadoTramite origen, EstadoTramite destino,
-        RolOperativo rol, EstadoTramite esperado, EstadoTramite siguiente, RolOperativo autorizado) {
+    private static boolean coincide(EstadoPasantia origen, EstadoPasantia destino,
+        RolOperativo rol, EstadoPasantia esperado, EstadoPasantia siguiente, RolOperativo autorizado) {
         return origen == esperado && destino == siguiente && rol == autorizado;
     }
 }

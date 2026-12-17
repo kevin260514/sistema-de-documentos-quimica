@@ -1,14 +1,15 @@
 package ec.edu.uce.fq.pasantias.domain.workflow;
 
 import org.junit.jupiter.api.Test;
+import ec.edu.uce.fq.pasantias.pasantia.EstadoPasantia;
 import java.util.HashSet;
 import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
-import static ec.edu.uce.fq.pasantias.domain.workflow.EstadoTramite.*;
+import static ec.edu.uce.fq.pasantias.pasantia.EstadoPasantia.*;
 import static ec.edu.uce.fq.pasantias.domain.workflow.RolOperativo.*;
 
 class MaquinasEstadosTest {
-    record Transicion(MaquinaTramite.Evento evento, EstadoTramite origen, EstadoTramite destino, RolOperativo rol) {}
+    record Transicion(MaquinaTramite.Evento evento, EstadoPasantia origen, EstadoPasantia destino, RolOperativo rol) {}
     @Test
     void matrizTramiteDeniegaTodoSalvoTransicionesExplicitas() {
         Set<Transicion> esperadas = new HashSet<>();
@@ -32,15 +33,15 @@ class MaquinasEstadosTest {
         };
         for (String fila : filas) {
             String[] p = fila.split(" ");
-            esperadas.add(new Transicion(MaquinaTramite.Evento.valueOf(p[0]), EstadoTramite.valueOf(p[1]), EstadoTramite.valueOf(p[2]), RolOperativo.valueOf(p[3])));
+            esperadas.add(new Transicion(MaquinaTramite.Evento.valueOf(p[0]), EstadoPasantia.valueOf(p[1]), EstadoPasantia.valueOf(p[2]), RolOperativo.valueOf(p[3])));
         }
-        for (EstadoTramite origen : Set.of(BORRADOR,ENVIADA,OBSERVADA,APROBADA,EVIDENCIAS_OBSERVADAS)) {
+        for (EstadoPasantia origen : Set.of(BORRADOR,ENVIADA,OBSERVADA,APROBADA,EVIDENCIAS_OBSERVADAS)) {
             for (RolOperativo rol : Set.of(ESTUDIANTE,SECRETARIO))
                 esperadas.add(new Transicion(MaquinaTramite.Evento.T17, origen,CANCELADA,rol));
         }
         for (var evento : MaquinaTramite.Evento.values())
-            for (var origen : EstadoTramite.values())
-                for (var destino : EstadoTramite.values())
+            for (var origen : EstadoPasantia.values())
+                for (var destino : EstadoPasantia.values())
                     for (var rol : RolOperativo.values()) {
                         var caso = new Transicion(evento,origen,destino,rol);
                         assertEquals(esperadas.contains(caso), MaquinaTramite.permite(evento,origen,destino,rol), caso.toString());
