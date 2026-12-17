@@ -70,7 +70,8 @@ export function LoginPage() {
       </section>
 
       <div className="flex items-center justify-center px-6 py-12">
-        <form onSubmit={handleSubmit(enviar)} noValidate className="w-full max-w-sm space-y-5">
+        <form onSubmit={handleSubmit(enviar)} noValidate
+          className="w-full max-w-sm space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <header className="space-y-1">
             <h2 className="text-2xl font-semibold text-uce-noche">Ingresa al sistema</h2>
             <p className="text-sm text-slate-600">Usa el correo y la contraseña que te entregó la Facultad.</p>
