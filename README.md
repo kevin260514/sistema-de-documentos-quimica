@@ -2,7 +2,7 @@
 
 Sistema web para digitalizar el tramite de pasantias de la Facultad de Quimica de la Universidad Central del Ecuador: desde la solicitud del estudiante hasta el aval firmado de forma manuscrita y digitalizado por el subdecano.
 
-> Estado: **v0.2.0**. El trámite completo funciona de principio a fin; los controles de producción (HTTPS verificado, respaldos, suplencias) están pendientes, así que solo debe usarse con datos ficticios. Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+> Estado: **v0.2.0**. El trámite completo funciona de principio a fin. La autenticación por HTTPS local y la restauración de respaldos cifrados se verificaron con datos ficticios; esto no certifica un despliegue institucional. Las suplencias y decisiones de la Facultad siguen pendientes. Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 ## Flujo general
 
@@ -86,7 +86,7 @@ cp .env.example .env      # en PowerShell: Copy-Item .env.example .env
 docker compose up --build
 ```
 
-La configuración actual es de desarrollo HTTP. El MVP exige HTTPS en red local; no usar datos reales hasta acreditar los controles de despliegue.
+La configuración HTTP sirve para desarrollo. También hay una demo HTTPS local con certificado, donde se probaron ingreso, renovación y cierre de sesión; esto no acredita todavía un despliegue institucional. No uses datos reales hasta completar y revisar los controles de despliegue.
 
 ### Demo local con HTTPS
 
@@ -112,7 +112,7 @@ Los plazos se ajustan con `PLAZO_DIAS_CORRECCION` y `PLAZO_DIAS_AVISO` en `.env`
 - Contrato de la API: `docs/api/`; con el backend arriba, también en http://localhost:8080/api/swagger-ui.html
 - Especificación de cada funcionalidad: `docs/specifications/` (SPEC-001 a SPEC-020)
 - Decisiones técnicas: `docs/decisiones/`
-- Manuales de usuario: pendientes
+- [Manuales de usuario por rol](docs/manuales/README.md), con capturas de la demo ficticia
 
 ## Trabajo en equipo
 

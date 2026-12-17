@@ -28,3 +28,7 @@
 ## Cancelar o pedir ayuda
 
 Puedes cancelar tu trámite cuando la acción esté disponible; el sistema solicita un motivo. La cancelación queda registrada y no equivale a borrar el expediente. Si no ves una acción esperada, revisa el estado: cada etapa solo se edita cuando está habilitada para ti.
+
+## Pantalla de referencia
+
+![Pantalla de estudiante de la demo con datos ficticios](capturas/estudiante.png)
