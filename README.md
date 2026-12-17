@@ -88,6 +88,22 @@ docker compose up --build
 
 La configuración actual es de desarrollo HTTP. El MVP exige HTTPS en red local; no usar datos reales hasta acreditar los controles de despliegue.
 
+### Demo local con HTTPS
+
+Instala [mkcert](https://github.com/FiloSottile/mkcert) y, desde la raíz del proyecto, genera los certificados locales:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\generar-certificados.ps1
+```
+
+Luego inicia la demo HTTPS (requiere el `.env` indicado arriba):
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.https.yml --profile dev up --build
+```
+
+Abre https://localhost:8443. La autenticación está habilitada para la demo local. Git ignora `infra/tls/`; nunca subas la clave privada. Para detenerla, usa el mismo comando con `down`.
+
 Los plazos se ajustan con `PLAZO_DIAS_CORRECCION` y `PLAZO_DIAS_AVISO` en `.env`.
 
 ## Documentacion
