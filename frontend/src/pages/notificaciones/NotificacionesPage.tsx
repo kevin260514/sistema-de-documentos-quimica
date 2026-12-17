@@ -54,10 +54,10 @@ export function NotificacionesPage() {
         <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm">No tienes avisos.</p>
       )}
       {avisos.data && avisos.data.notificaciones.length > 0 && (
-        <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+        <ul className="tarjeta-superficie divide-y divide-slate-200 rounded-xl border">
           {avisos.data.notificaciones.map((aviso) => (
-            <li key={aviso.id} className={`flex flex-wrap items-start justify-between gap-3 p-4 text-sm ${
-              aviso.leida ? '' : 'bg-sky-50'}`}>
+            <li key={aviso.id} className={`flex flex-wrap items-start justify-between gap-3 p-5 text-sm transition-colors ${
+              aviso.leida ? 'hover:bg-slate-50' : 'bg-sky-50 hover:bg-sky-100'}`}>
               <div className="space-y-1">
                 <p className={aviso.leida ? 'font-medium' : 'font-semibold'}>
                   {!aviso.leida && <span className="sr-only">Sin leer: </span>}

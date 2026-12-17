@@ -77,12 +77,13 @@ function Listado({ usuarioId }: { usuarioId: string }) {
             : (
               <ul className="space-y-3">
                 {listado.data.tramites.map((tramite) => (
-                  <li key={tramite.id} className="space-y-1 rounded-lg border border-slate-200 bg-white p-4">
+                  <li key={tramite.id}
+                    className="tarjeta-superficie tarjeta-interactiva space-y-2 rounded-xl border p-5">
                     <h3 className="font-medium">{tramite.entidad ?? 'Pasantía sin entidad asignada'}</h3>
                     <p className="text-sm text-slate-600">{tramite.periodo} · {fecha.format(new Date(tramite.actualizadoEn))}</p>
                     <p><EstadoTramite estado={tramite.estado} /></p>
                     {tramite.observacion && <p className="whitespace-pre-wrap break-words text-sm text-slate-700">{tramite.observacion}</p>}
-                    <Link to={`/estudiante/tramites/${tramite.id}`} className="inline-block text-sm text-slate-700 underline">
+                    <Link to={`/estudiante/tramites/${tramite.id}`} className="inline-block pt-1 text-sm font-semibold underline">
                       {accionSobreTramite(tramite.estado)}
                     </Link>
                   </li>
