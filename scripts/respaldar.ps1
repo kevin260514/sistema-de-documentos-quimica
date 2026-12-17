@@ -3,7 +3,7 @@ param(
     [ValidateSet('Crear', 'Restaurar')]
     [string] $Accion,
 
-    [string] $Destino = (Join-Path (Split-Path -Parent $PSScriptRoot) 'respaldos'),
+    [string] $Destino = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'respaldos'),
     [string] $Archivo,
     [string] $Destinatario,
     [string] $Identidad,
