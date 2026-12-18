@@ -79,6 +79,9 @@ class ControlesTramiteIntegrationTest extends JpaIntegrationTestSupport {
 
     @Test
     void lasEvidenciasSoloSeEnvianCuandoTerminaLaPasantia() {
+        // marcarAprobado completa el borrador por su cuenta: necesita un trámite que no se haya completado aún.
+        estudiante = escenario.nuevoEstudiante();
+        tramite = escenario.borradorDe(estudiante);
         escenario.marcarAprobado(tramite, secretaria);
         escenario.subirObligatorios(tramite, Etapa.EVIDENCIAS);
         jdbc.update("update pasantia set fecha_fin = current_date + 5 where id = ?", tramite);
