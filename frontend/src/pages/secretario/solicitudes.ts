@@ -50,6 +50,12 @@ export function listarPendientes(filtro: FiltroBandeja, pagina: number, signal?:
   return api.get<PaginaSolicitudes>(`${BASE_SECRETARIA}?${consulta}`, signal)
 }
 
+/** A dónde lleva el enlace "volver" del expediente. */
+export interface Volver {
+  ruta: string
+  texto: string
+}
+
 export interface FiltroTramites {
   texto: string
   estado: EstadoPasantia | ''

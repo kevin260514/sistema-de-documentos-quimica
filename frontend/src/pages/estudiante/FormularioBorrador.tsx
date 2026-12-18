@@ -11,7 +11,7 @@ interface Props {
 }
 
 
-/** El padre debe montarlo con key={tramite.version} para mostrar los datos que devuelve el servidor tras guardar. */
+/** El padre debe montarlo con una key que incluya tramite.version para mostrar los datos que devuelve el servidor tras guardar. */
 export function FormularioBorrador({ tramite, alGuardar, alEditar, alRecargar }: Props) {
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)

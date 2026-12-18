@@ -65,7 +65,10 @@ public final class EscenarioDeTramites {
             """, UUID.class, periodo, cuenta);
     }
 
-    /** Registra los datos y los documentos obligatorios que exige el envío (SPEC-011), sin enviarlo. */
+    /**
+     * Registra los datos y los documentos obligatorios que exige el envío (SPEC-011), sin enviarlo. La pasantía ya
+     * terminó (ayer), así que sus evidencias pueden enviarse y su aval generarse (SPEC-021).
+     */
     public void completarBorrador(UUID tramite) {
         UUID entidad = jdbc.queryForObject("""
             insert into entidad_receptora (id, identificacion, nombre) values (gen_random_uuid(), ?, 'Entidad de prueba')
@@ -73,19 +76,22 @@ public final class EscenarioDeTramites {
             """, UUID.class, rucUnico());
         jdbc.update("""
             update pasantia set entidad_id = ?, tutor_empresarial = 'Tutor',
-                fecha_inicio = current_date, fecha_fin = current_date + 60, horas = 240
+                fecha_inicio = current_date - 61, fecha_fin = current_date - 1, horas = 240
             where id = ?
             """, entidad, tramite);
         subirObligatorios(tramite, Etapa.SOLICITUD);
     }
 
-    /** Registra los documentos obligatorios de la etapa como si el estudiante los hubiera subido. */
+    /**
+     * Registra los documentos obligatorios de la etapa como si el estudiante los hubiera subido, cada uno con un
+     * contenido propio: archivos repetidos dispararían las alertas de SPEC-021.
+     */
     public void subirObligatorios(UUID tramite, Etapa etapa) {
         jdbc.update("""
             insert into documento (id, pasantia_id, etapa, tipo, nombre_original, ruta, tipo_mime,
                                    tamano_bytes, hash_sha256, subido_por)
             select gen_random_uuid(), p.id, t.etapa, t.codigo, t.codigo || '.pdf', p.id || '/' || t.codigo || '.pdf',
-                   'application/pdf', 1, repeat('0', 64), s.usuario_id
+                   'application/pdf', 1, encode(sha256(convert_to(p.id || t.codigo, 'UTF8')), 'hex'), s.usuario_id
             from pasantia p
             join estudiante s on s.id = p.estudiante_id
             cross join tipo_documento t

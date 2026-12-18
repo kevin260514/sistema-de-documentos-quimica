@@ -78,7 +78,7 @@ export function TramitePage() {
           {guardado && <p role="status" className="text-sm text-green-700">Cambios guardados.</p>}
           {tramite.data.editable
             ? (
-              <FormularioBorrador key={tramite.data.version} tramite={tramite.data} alGuardar={actualizar}
+              <FormularioBorrador key={`borrador-${tramite.data.version}`} tramite={tramite.data} alGuardar={actualizar}
                 alEditar={() => setGuardado(false)} alRecargar={() => void tramite.refetch()} />
             )
             : <ResumenTramite tramite={tramite.data} />}
@@ -93,7 +93,7 @@ export function TramitePage() {
               alRecargar={() => void tramite.refetch()} />
           )}
           {tramite.data.cancelable && (
-            <CancelacionPropia key={tramite.data.version} tramite={tramite.data} alCancelar={actualizar}
+            <CancelacionPropia key={`cancelacion-${tramite.data.version}`} tramite={tramite.data} alCancelar={actualizar}
               alRecargar={() => void tramite.refetch()} />
           )}
         </>

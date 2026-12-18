@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { EstadoTramite } from '../../components/EstadoTramite'
 import { Paginacion } from '../../components/Paginacion'
 import { formatoFechaHora } from '../../components/formato'
 import { ESTADOS_PASANTIA, type EstadoPasantia } from '../../types'
 import { nombreEstado } from '../estudiante/tramite'
 import { NavegacionSecretaria } from './NavegacionSecretaria'
-import { buscarTramites, listarPeriodos, parametrosDeFiltro, type FiltroTramites } from './solicitudes'
+import { buscarTramites, listarPeriodos, parametrosDeFiltro, type FiltroTramites, type Volver } from './solicitudes'
 import { boton, botonPrincipal, campo } from '../../components/estilos'
 
 // Secretaría nunca ve borradores (SPEC-018).
@@ -20,6 +20,9 @@ const SIN_FILTRO: FiltroTramites = { texto: '', estado: '', periodo: '' }
  */
 export function TramitesPage() {
   const [parametros, setParametros] = useSearchParams()
+  const location = useLocation()
+  // El expediente vuelve aquí con el mismo filtro y la misma página.
+  const aqui: Volver = { ruta: location.pathname + location.search, texto: 'Todos los trámites' }
   const filtro = leerFiltro(parametros)
   const pagina = Math.max(0, Number(parametros.get('pagina')) || 0)
   const tramites = useQuery({
@@ -82,7 +85,9 @@ export function TramitesPage() {
                   <td className="px-4 py-2">{tramite.entidad ?? '—'}</td>
                   <td className="px-4 py-2">{formatoFechaHora(tramite.actualizadoEn)}</td>
                   <td className="px-4 py-2 text-right">
-                    <Link to={`/secretario/solicitudes/${tramite.id}`} className="underline">Abrir</Link>
+                    <Link to={`/secretario/solicitudes/${tramite.id}`} state={{ volver: aqui }} className="underline">
+                      Abrir
+                    </Link>
                   </td>
                 </tr>
               ))}

@@ -134,6 +134,17 @@ class AvalIntegrationTest extends JpaIntegrationTestSupport {
     }
 
     @Test
+    void noCertificaUnaPasantiaQueAunNoTermina() {
+        jdbc.update("update pasantia set fecha_fin = current_date + 5 where id = ?", tramite);
+
+        assertThatThrownBy(() -> generarAval.ejecutar(secretaria, tramite, version()))
+            .isInstanceOfSatisfying(EdicionRechazadaException.class,
+                error -> assertThat(error.getMotivo()).isEqualTo(Motivo.PASANTIA_EN_CURSO));
+        assertThat(estado()).isEqualTo("EVIDENCIAS_APROBADAS");
+        assertThat(avales.deTramite(tramite)).isEmpty();
+    }
+
+    @Test
     void elSubdecanoFirmaYElTramiteTermina() {
         generarAval.ejecutar(secretaria, tramite, version());
 
