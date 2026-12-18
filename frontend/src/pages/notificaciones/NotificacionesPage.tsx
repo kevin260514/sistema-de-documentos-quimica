@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
+import { BotonVolver } from '../../components/BotonVolver'
 import { boton } from '../../components/estilos'
 import { formatoFechaHora } from '../../components/formato'
 import {
@@ -30,6 +31,7 @@ export function NotificacionesPage() {
 
   return (
     <section className="space-y-4">
+      <BotonVolver a="/" texto="Inicio" />
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="text-xl font-semibold">Avisos</h2>

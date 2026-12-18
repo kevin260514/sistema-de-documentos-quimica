@@ -4,9 +4,11 @@ import { AvisoPlazo } from '../../components/AvisoPlazo'
 import { DatosDocumento } from '../../components/DatosDocumento'
 import { EstadoTramite } from '../../components/EstadoTramite'
 import { ResumenTramite } from '../../components/ResumenTramite'
+import { RutaTramite } from '../../components/RutaTramite'
 import { boton } from '../../components/estilos'
-import { formatoFechaHora } from '../../components/formato'
+import { formatoFechaHora, formatoSemestre } from '../../components/formato'
 import type { DocumentoSubido, Requisito } from '../estudiante/documentos'
+import { BASE_SUBDECANO } from '../subdecano/avales'
 import {
   NOMBRE_ESTADO_AVAL, descargarAval, descargarDocumento, type AvalEmitido, type Expediente, type RevisionRegistrada,
 } from './expediente'
@@ -28,12 +30,13 @@ export function VistaExpediente({ base, expediente }: Props) {
       <header className="space-y-1">
         <h2 className="text-xl font-semibold">{estudiante.nombres} {estudiante.apellidos}</h2>
         <p className="text-sm text-slate-600">
-          {estudiante.cedula} · {estudiante.carrera}, nivel {estudiante.nivel} · {estudiante.correo}
+          {estudiante.cedula} · {estudiante.carrera}, {formatoSemestre(estudiante.nivel)} · {estudiante.correo}
         </p>
         <p className="text-sm text-slate-600">
           {tramite.periodo} <EstadoTramite estado={tramite.estado} />
         </p>
       </header>
+      <RutaTramite estado={tramite.estado} lector={base === BASE_SUBDECANO ? 'SUBDECANATO' : 'SECRETARIA'} />
       {tramite.cancelacion && <AvisoCancelacion cancelacion={tramite.cancelacion} />}
       <AvisoPlazo estado={tramite.estado} plazo={tramite.plazoCorreccion} lector="secretaria" />
       <ResumenTramite tramite={tramite} />

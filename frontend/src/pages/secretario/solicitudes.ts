@@ -19,6 +19,8 @@ export interface SolicitudPendiente {
   estudiante: string
   cedula: string
   carrera: string
+  /** Nivel de la ficha del estudiante. */
+  semestre: number
   periodo: string
   entidad: string | null
   /** Cuándo llegó el trámite a la tarea. */
@@ -29,12 +31,23 @@ export interface PaginaSolicitudes {
   solicitudes: SolicitudPendiente[]
   pagina: number
   haySiguiente: boolean
+  /** Pendientes de cada tarea con el texto buscado. */
+  totales: Record<Tarea, number>
 }
 
-export const claveBandeja = (pagina: number) => ['bandeja-secretaria', pagina] as const
+/** Vacíos no filtran. */
+export interface FiltroBandeja {
+  tarea: Tarea | ''
+  texto: string
+}
 
-export function listarPendientes(pagina: number, signal?: AbortSignal) {
-  return api.get<PaginaSolicitudes>(`${BASE_SECRETARIA}?page=${pagina}&size=20`, signal)
+export const claveBandeja = (filtro: FiltroBandeja, pagina: number) => ['bandeja-secretaria', filtro, pagina] as const
+
+export function listarPendientes(filtro: FiltroBandeja, pagina: number, signal?: AbortSignal) {
+  const consulta = new URLSearchParams({ page: String(pagina), size: '20' })
+  if (filtro.tarea) consulta.set('tarea', filtro.tarea)
+  if (filtro.texto) consulta.set('texto', filtro.texto)
+  return api.get<PaginaSolicitudes>(`${BASE_SECRETARIA}?${consulta}`, signal)
 }
 
 export interface FiltroTramites {

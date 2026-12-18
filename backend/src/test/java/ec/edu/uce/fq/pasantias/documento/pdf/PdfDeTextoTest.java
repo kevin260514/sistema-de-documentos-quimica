@@ -1,6 +1,7 @@
 package ec.edu.uce.fq.pasantias.documento.pdf;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -9,8 +10,9 @@ import org.junit.jupiter.api.Test;
 
 class PdfDeTextoTest {
 
-    private static final ContenidoPdf AVAL = new ContenidoPdf("Aval de pasantía",
-        List.of("UNIVERSIDAD CENTRAL DEL ECUADOR", "AVAL DE PASANTÍA"),
+    private static final ImagenJpeg ESCUDO = ImagenJpeg.delRecurso("pdf/escudo-fiq.jpg");
+    private static final ContenidoPdf AVAL = new ContenidoPdf("Aval de pasantía", ESCUDO,
+        List.of("UNIVERSIDAD CENTRAL DEL ECUADOR", "FACULTAD"), List.of("AVAL DE PASANTÍA", "N.° 1"),
         List.of("Quito, 13 de diciembre de 2026", "Certifica que María Ñáñez realizó su pasantía (240 horas)."),
         List.of("______________________________", "Subdecano(a)"));
 
@@ -19,8 +21,25 @@ class PdfDeTextoTest {
         byte[] pdf = PdfDeTexto.generar(AVAL);
         String texto = new String(pdf, StandardCharsets.ISO_8859_1);
 
-        assertThat(texto).startsWith("%PDF-1.4").endsWith("%%EOF\n").contains("/Count 1", "/WinAnsiEncoding");
+        assertThat(texto).startsWith("%PDF-1.4").endsWith("%%EOF\n").contains("/Count 1", "/WinAnsiEncoding")
+            .contains("/Filter /DCTDecode", "/Im1 Do", "P\341gina 1 de 1");
         assertThat(PdfDeTexto.generar(AVAL)).isEqualTo(pdf);
+    }
+
+    @Test
+    void sinEmblemaNoIncrustaImagen() {
+        ContenidoPdf sinEscudo = new ContenidoPdf("Aval", null, List.of("UNIVERSIDAD"), List.of("AVAL"),
+            List.of("Texto."), List.of("Firma"));
+
+        assertThat(new String(PdfDeTexto.generar(sinEscudo), StandardCharsets.ISO_8859_1)).doesNotContain("/XObject");
+    }
+
+    @Test
+    void leeLasDimensionesDelJpegYRechazaOtrosFormatos() {
+        assertThat(ESCUDO.ancho()).isEqualTo(300);
+        assertThat(ESCUDO.alto()).isEqualTo(300);
+        assertThatThrownBy(() -> ImagenJpeg.de("%PDF-1.4".getBytes(StandardCharsets.US_ASCII)))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -44,10 +63,11 @@ class PdfDeTextoTest {
 
     @Test
     void abrePaginasNuevasCuandoElTextoNoCabe() {
-        ContenidoPdf largo = new ContenidoPdf("Largo", List.of("TÍTULO"),
+        ContenidoPdf largo = new ContenidoPdf("Largo", null, List.of("UNIVERSIDAD"), List.of("TÍTULO"),
             Collections.nCopies(80, "Un párrafo con texto suficiente para ocupar espacio en la página."),
             List.of("Firma"));
 
-        assertThat(new String(PdfDeTexto.generar(largo), StandardCharsets.ISO_8859_1)).contains("/Count 4");
+        assertThat(new String(PdfDeTexto.generar(largo), StandardCharsets.ISO_8859_1))
+            .contains("/Count 4", "P\341gina 4 de 4");
     }
 }

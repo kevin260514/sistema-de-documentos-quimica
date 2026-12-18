@@ -110,7 +110,7 @@ class EvidenciasIntegrationTest extends JpaIntegrationTestSupport {
         assertThat(enviado.faltantesParaEnviar()).isEmpty();
         assertThat(jdbc.queryForObject("select evidencias_enviadas_en is not null from pasantia where id = ?",
             Boolean.class, tramite)).isTrue();
-        assertThat(bandeja.pendientes(0, 50).solicitudes())
+        assertThat(bandeja.pendientes(BandejaSolicitudes.Filtro.TODAS, 0, 50).solicitudes())
             .filteredOn(pendiente -> pendiente.id().equals(tramite))
             .singleElement()
             .satisfies(pendiente -> assertThat(pendiente.tarea()).isEqualTo(Tarea.REVISAR_EVIDENCIAS));

@@ -6,6 +6,7 @@ import ec.edu.uce.fq.pasantias.aval.ResolverAval;
 import ec.edu.uce.fq.pasantias.common.SolicitudConMotivo;
 import ec.edu.uce.fq.pasantias.documento.ConsultaDocumentos;
 import ec.edu.uce.fq.pasantias.documento.web.RespuestaPdf;
+import ec.edu.uce.fq.pasantias.domain.workflow.EstadoAval;
 import ec.edu.uce.fq.pasantias.pasantia.TramiteNoEncontradoException;
 import ec.edu.uce.fq.pasantias.revision.ConsultaExpediente;
 import ec.edu.uce.fq.pasantias.revision.Expediente;
@@ -13,6 +14,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.UUID;
@@ -55,12 +57,15 @@ public class SubdecanoController {
         this.respuestaPdf = respuestaPdf;
     }
 
+    /** Sin {@code estado} lista todos: primero los pendientes de firma (SPEC-022). */
     @GetMapping("/avales")
-    public ResponseEntity<BandejaAvales.Pagina> pendientes(
+    public ResponseEntity<BandejaAvales.Pagina> avales(
+        @RequestParam(required = false) @Size(max = 100) String texto,
+        @RequestParam(required = false) EstadoAval estado,
         @RequestParam(defaultValue = "0") @Min(0) int page,
         @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size
     ) {
-        return sinCache(bandeja.pendientes(page, size));
+        return sinCache(bandeja.buscar(new BandejaAvales.Filtro(texto, estado), page, size));
     }
 
     @GetMapping("/tramites/{id}")

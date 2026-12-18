@@ -69,10 +69,12 @@ public class RevisionSecretariaController {
 
     @GetMapping
     public ResponseEntity<BandejaSolicitudes.Pagina> pendientes(
+        @RequestParam(required = false) BandejaSolicitudes.Tarea tarea,
+        @RequestParam(required = false) @Size(max = 100) String texto,
         @RequestParam(defaultValue = "0") @Min(0) int page,
         @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size
     ) {
-        return sinCache(bandeja.pendientes(page, size));
+        return sinCache(bandeja.pendientes(new BandejaSolicitudes.Filtro(tarea, texto), page, size));
     }
 
     @GetMapping("/{id}")

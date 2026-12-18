@@ -86,7 +86,7 @@ public class GenerarAval {
     /** Campos de la plantilla. Fuera de BORRADOR el trámite tiene todos sus datos (ck_pasantia_completa). */
     private Map<String, String> valores(UUID tramite, NumeroAval numero, LocalDate hoy) {
         return jdbc.sql("""
-                SELECT u.nombres || ' ' || u.apellidos AS estudiante, u.cedula, c.nombre AS carrera,
+                SELECT u.nombres || ' ' || u.apellidos AS estudiante, u.cedula, c.nombre AS carrera, s.nivel,
                        e.nombre AS entidad, e.identificacion, p.fecha_inicio, p.fecha_fin, p.horas,
                        pa.nombre AS periodo
                 FROM pasantia p
@@ -109,7 +109,8 @@ public class GenerarAval {
                 Map.entry("fecha_inicio", FECHA_LARGA.format(rs.getObject("fecha_inicio", LocalDate.class))),
                 Map.entry("fecha_fin", FECHA_LARGA.format(rs.getObject("fecha_fin", LocalDate.class))),
                 Map.entry("horas", String.valueOf(rs.getInt("horas"))),
-                Map.entry("periodo", rs.getString("periodo"))))
+                Map.entry("periodo", rs.getString("periodo")),
+                Map.entry("semestre", Semestre.enPalabras(rs.getInt("nivel")))))
             .single();
     }
 

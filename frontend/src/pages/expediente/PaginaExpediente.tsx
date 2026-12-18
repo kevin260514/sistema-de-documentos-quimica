@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
+import { BotonVolver } from '../../components/BotonVolver'
 import { boton } from '../../components/estilos'
 import { claveExpediente, obtenerExpediente, type Expediente } from './expediente'
 import { VistaExpediente } from './VistaExpediente'
@@ -36,7 +37,7 @@ export function PaginaExpediente({ base, volver, bandeja, acciones }: Props) {
 
   return (
     <section className="space-y-4">
-      <Link to={volver.ruta} className="text-sm text-slate-600 hover:underline">← {volver.texto}</Link>
+      <BotonVolver a={volver.ruta} texto={volver.texto} />
       {expediente.isPending && <p role="status">Cargando expediente…</p>}
       {expediente.isError && (
         expediente.error instanceof ApiError && expediente.error.status === 404

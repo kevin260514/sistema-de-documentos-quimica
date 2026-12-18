@@ -58,7 +58,7 @@ class AvalIntegrationTest extends JpaIntegrationTestSupport {
 
     @Test
     void secretariaGeneraElAvalYQuedaPendienteDeFirma() throws Exception {
-        assertThat(bandejaSecretaria.pendientes(0, 50).solicitudes())
+        assertThat(bandejaSecretaria.pendientes(BandejaSolicitudes.Filtro.TODAS, 0, 50).solicitudes())
             .filteredOn(pendiente -> pendiente.id().equals(tramite))
             .singleElement()
             .satisfies(pendiente -> assertThat(pendiente.tarea()).isEqualTo(Tarea.GENERAR_AVAL));
@@ -73,7 +73,7 @@ class AvalIntegrationTest extends JpaIntegrationTestSupport {
         String texto = new String(pdf, StandardCharsets.ISO_8859_1);
         assertThat(texto).startsWith("%PDF-").contains(aval.numero(), cedulaDelEstudiante());
         assertThat(avales.archivo(tramite, aval.id()).nombreOriginal()).isEqualTo(aval.numero() + ".pdf");
-        assertThat(bandejaAvales.pendientes(0, 50).avales()).anyMatch(pendiente -> pendiente.tramite().equals(tramite));
+        assertThat(bandejaAvales.buscar(BandejaAvales.Filtro.PENDIENTES, 0, 50).avales()).anyMatch(pendiente -> pendiente.tramite().equals(tramite));
         assertThat(acciones()).contains("GENERAR_AVAL");
     }
 
@@ -87,6 +87,36 @@ class AvalIntegrationTest extends JpaIntegrationTestSupport {
 
         int primero = secuencia(tramite);
         assertThat(secuencia(otro)).isEqualTo(primero + 1);
+    }
+
+    @Test
+    void secretariaFiltraSuBandejaPorTareaYTexto() {
+        String cedula = cedulaDelEstudiante();
+
+        BandejaSolicitudes.Pagina conTexto = bandejaSecretaria.pendientes(
+            new BandejaSolicitudes.Filtro(Tarea.GENERAR_AVAL, cedula), 0, 50);
+        assertThat(conTexto.solicitudes()).singleElement()
+            .satisfies(pendiente -> assertThat(pendiente.id()).isEqualTo(tramite));
+        assertThat(conTexto.totales()).containsEntry(Tarea.GENERAR_AVAL, 1L).containsEntry(Tarea.REVISAR_SOLICITUD, 0L);
+        assertThat(bandejaSecretaria.pendientes(new BandejaSolicitudes.Filtro(Tarea.REVISAR_SOLICITUD, cedula), 0, 50)
+            .solicitudes()).isEmpty();
+    }
+
+    @Test
+    void elSubdecanatoBuscaAvalesPorNumeroYEstado() {
+        generarAval.ejecutar(secretaria, tramite, version());
+        String numero = avales.deTramite(tramite).getFirst().numero();
+
+        BandejaAvales.Pagina pendientes = bandejaAvales.buscar(
+            new BandejaAvales.Filtro(numero.toLowerCase(), EstadoAval.PENDIENTE_FIRMA), 0, 50);
+        assertThat(pendientes.avales()).singleElement().satisfies(aval -> {
+            assertThat(aval.tramite()).isEqualTo(tramite);
+            assertThat(aval.estado()).isEqualTo(EstadoAval.PENDIENTE_FIRMA);
+        });
+        assertThat(pendientes.totales()).containsEntry(EstadoAval.PENDIENTE_FIRMA, 1L)
+            .containsEntry(EstadoAval.FIRMADO, 0L);
+        assertThat(bandejaAvales.buscar(new BandejaAvales.Filtro(numero, EstadoAval.FIRMADO), 0, 50).avales())
+            .isEmpty();
     }
 
     @Test
@@ -115,7 +145,7 @@ class AvalIntegrationTest extends JpaIntegrationTestSupport {
         assertThat(aval.resueltoEn()).isNotNull();
         assertThat(avales.archivoFirmado(estudiante, tramite).nombreOriginal())
             .isEqualTo(aval.numero() + "-firmado.pdf");
-        assertThat(bandejaAvales.pendientes(0, 50).avales())
+        assertThat(bandejaAvales.buscar(BandejaAvales.Filtro.PENDIENTES, 0, 50).avales())
             .noneMatch(pendiente -> pendiente.tramite().equals(tramite));
         assertThat(acciones()).contains("FIRMAR_AVAL");
     }
