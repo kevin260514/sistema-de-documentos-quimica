@@ -24,13 +24,15 @@ public class ConsultaExpediente {
     private final ConsultaDetalleTramite detalles;
     private final ConsultaDocumentos documentos;
     private final ConsultaAvales avales;
+    private final AlertasDocumentos alertas;
 
     public ConsultaExpediente(JdbcClient jdbc, ConsultaDetalleTramite detalles, ConsultaDocumentos documentos,
-                              ConsultaAvales avales) {
+                              ConsultaAvales avales, AlertasDocumentos alertas) {
         this.jdbc = jdbc;
         this.detalles = detalles;
         this.documentos = documentos;
         this.avales = avales;
+        this.alertas = alertas;
     }
 
     public Expediente buscar(UUID tramite) {
@@ -42,7 +44,7 @@ public class ConsultaExpediente {
             || (!Etapa.SOLICITUD.enCurso(estado) && !estado.esFinal());
         return new Expediente(detalle, estado.etapaEnRevision().orElse(null), estudiante(tramite),
             documentos.requisitos(tramite, Etapa.SOLICITUD), conEvidencias ? evidencias : List.of(),
-            revisiones(tramite), avales.deTramite(tramite));
+            revisiones(tramite), avales.deTramite(tramite), alertas.de(tramite));
     }
 
     private Estudiante estudiante(UUID tramite) {

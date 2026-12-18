@@ -63,6 +63,10 @@ app:
     envio-cron: ${NOTIFICACIONES_ENVIO_CRON:0 * * * * *}
     max-intentos: 5
 
+  # Horas de pasantía por día por encima de las cuales lo declarado es imposible (SPEC-021). No hay mínimo.
+  tramite:
+    max-horas-diarias: ${PASANTIA_MAX_HORAS_DIARIAS:8}
+
   # Plazo para corregir un trámite observado (SPEC-020), en días naturales.
   plazos:
     dias-correccion: ${PLAZO_DIAS_CORRECCION:15}

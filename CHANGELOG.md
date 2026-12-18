@@ -2,6 +2,24 @@
 
 Este archivo sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/). Cada versión estable se publica en `main` con su etiqueta `vX.Y.Z`.
 
+## [Sin publicar]
+
+### Identidad de Ingeniería Química y bandejas con búsqueda (SPEC-022)
+
+- Paleta y escudo de la Facultad de Ingeniería Química en toda la interfaz, con el escudo difuminado de fondo y botones de regreso visibles.
+- Ruta del trámite: los pasos, en cuál está y a quién le toca actuar, para el estudiante, Secretaría y el Subdecanato.
+- Bandeja de Secretaría con buscador, filtros por tarea con contador y días de espera.
+- Avales del Subdecanato con buscador y filtros por estado: pendientes, firmados, rechazados, anulados o todos.
+- Aval en PDF con membrete y escudo, texto justificado, raya de firma, número de página y el semestre del estudiante.
+
+### Controles contra el fraude (SPEC-021)
+
+- No se envía una solicitud con más horas de las que caben en sus días (8 por día por defecto, configurable con `PASANTIA_MAX_HORAS_DIARIAS`) ni con fechas que se cruzan con otra pasantía del mismo estudiante.
+- Las evidencias se envían y el aval se genera solo desde la fecha de fin de la pasantía.
+- Secretaría ve alertas en el expediente cuando un mismo PDF se subió como varios documentos o es idéntico al de otro estudiante.
+- En el expediente, el enlace de regreso lleva a la búsqueda de trámites si se llegó desde ahí.
+- Corregido el aviso de React por claves repetidas en la página del trámite del estudiante.
+
 ## [0.2.0] - 2026-12-13
 
 ### Identidad visual de la UCE

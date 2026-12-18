@@ -56,6 +56,7 @@ services:
       APP_URL: ${APP_URL:-http://localhost:8080}
       PLAZO_DIAS_CORRECCION: ${PLAZO_DIAS_CORRECCION:-15}
       PLAZO_DIAS_AVISO: ${PLAZO_DIAS_AVISO:-3}
+      PASANTIA_MAX_HORAS_DIARIAS: ${PASANTIA_MAX_HORAS_DIARIAS:-8}
 
       # Application timezone
       TZ: ${TZ:-America/Guayaquil}

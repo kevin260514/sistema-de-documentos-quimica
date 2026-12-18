@@ -1,5 +1,7 @@
 package ec.edu.uce.fq.pasantias.aval;
 
+import static ec.edu.uce.fq.pasantias.pasantia.CalendarioFacultad.fechaLarga;
+
 import ec.edu.uce.fq.pasantias.aval.NumeracionAval.NumeroAval;
 import ec.edu.uce.fq.pasantias.documento.AlmacenDocumentos;
 import ec.edu.uce.fq.pasantias.documento.AlmacenDocumentos.ArchivoGuardado;
@@ -7,15 +9,13 @@ import ec.edu.uce.fq.pasantias.documento.pdf.PdfDeTexto;
 import ec.edu.uce.fq.pasantias.domain.workflow.RolOperativo;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites;
 import ec.edu.uce.fq.pasantias.pasantia.AuditoriaTramites.Accion;
+import ec.edu.uce.fq.pasantias.pasantia.CalendarioFacultad;
+import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException;
 import ec.edu.uce.fq.pasantias.pasantia.EdicionRechazadaException.Motivo;
 import ec.edu.uce.fq.pasantias.pasantia.EstadoPasantia;
 import ec.edu.uce.fq.pasantias.pasantia.GestionTramite;
 import java.io.ByteArrayInputStream;
-import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -27,15 +27,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * T12 y A01 (SPEC-016): Secretaría genera el aval en PDF de un trámite con las evidencias aprobadas y lo deja
- * pendiente de la firma del Subdecanato. Si la transacción no se confirma, el PDF ya escrito se descarta.
+ * pendiente de la firma del Subdecanato. Si la transacción no se confirma, el PDF ya escrito se descarta. El aval
+ * certifica una pasantía realizada: no se genera antes de su fecha de fin (SPEC-021).
  */
 @Service
 public class GenerarAval {
-
-    /** La fecha del aval y el año de su número son los de Quito, no los del servidor. */
-    static final ZoneId ZONA_FACULTAD = ZoneId.of("America/Guayaquil");
-    private static final DateTimeFormatter FECHA_LARGA =
-        DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es-EC"));
 
     private final JdbcClient jdbc;
     private final GestionTramite gestion;
@@ -44,11 +40,12 @@ public class GenerarAval {
     private final AlmacenDocumentos almacen;
     private final AuditoriaTramites auditoria;
     private final TransactionTemplate transaccion;
-    private final Clock reloj;
+    /** La fecha del aval y el año de su número son los de Quito, no los del servidor. */
+    private final CalendarioFacultad calendario;
 
     public GenerarAval(JdbcClient jdbc, GestionTramite gestion, NumeracionAval numeracion, PlantillaAval plantilla,
                        AlmacenDocumentos almacen, AuditoriaTramites auditoria,
-                       PlatformTransactionManager transacciones, Clock reloj) {
+                       PlatformTransactionManager transacciones, CalendarioFacultad calendario) {
         this.jdbc = jdbc;
         this.gestion = gestion;
         this.numeracion = numeracion;
@@ -56,7 +53,7 @@ public class GenerarAval {
         this.almacen = almacen;
         this.auditoria = auditoria;
         this.transaccion = new TransactionTemplate(transacciones);
-        this.reloj = reloj;
+        this.calendario = calendario;
     }
 
     public void ejecutar(UUID secretario, UUID tramite, long version) {
@@ -65,7 +62,8 @@ public class GenerarAval {
             transaccion.executeWithoutResult(estado -> {
                 EstadoPasantia origen = gestion.bloquear(tramite, version,
                     Set.of(EstadoPasantia.EVIDENCIAS_APROBADAS), Motivo.AVAL_NO_GENERABLE);
-                LocalDate hoy = LocalDate.now(reloj.withZone(ZONA_FACULTAD));
+                LocalDate hoy = calendario.hoy();
+                exigirPasantiaTerminada(tramite, hoy);
                 NumeroAval numero = numeracion.siguiente(hoy.getYear());
                 byte[] pdf = PdfDeTexto.generar(
                     plantilla.componer("Aval de pasantía " + numero.numero(), valores(tramite, numero, hoy)));
@@ -80,6 +78,16 @@ public class GenerarAval {
                 almacen.descartar(pdfEscrito.get());
             }
             throw error;
+        }
+    }
+
+    private void exigirPasantiaTerminada(UUID tramite, LocalDate hoy) {
+        LocalDate fin = jdbc.sql("SELECT fecha_fin FROM pasantia WHERE id = :tramite")
+            .param("tramite", tramite)
+            .query(LocalDate.class)
+            .single();
+        if (fin.isAfter(hoy)) {
+            throw new EdicionRechazadaException(Motivo.PASANTIA_EN_CURSO);
         }
     }
 
@@ -100,14 +108,14 @@ public class GenerarAval {
             .param("tramite", tramite)
             .query((rs, fila) -> Map.ofEntries(
                 Map.entry("numero", numero.numero()),
-                Map.entry("fecha", FECHA_LARGA.format(hoy)),
+                Map.entry("fecha", fechaLarga(hoy)),
                 Map.entry("estudiante", rs.getString("estudiante")),
                 Map.entry("cedula", rs.getString("cedula")),
                 Map.entry("carrera", rs.getString("carrera")),
                 Map.entry("entidad", rs.getString("entidad")),
                 Map.entry("identificacion_entidad", rs.getString("identificacion")),
-                Map.entry("fecha_inicio", FECHA_LARGA.format(rs.getObject("fecha_inicio", LocalDate.class))),
-                Map.entry("fecha_fin", FECHA_LARGA.format(rs.getObject("fecha_fin", LocalDate.class))),
+                Map.entry("fecha_inicio", fechaLarga(rs.getObject("fecha_inicio", LocalDate.class))),
+                Map.entry("fecha_fin", fechaLarga(rs.getObject("fecha_fin", LocalDate.class))),
                 Map.entry("horas", String.valueOf(rs.getInt("horas"))),
                 Map.entry("periodo", rs.getString("periodo")),
                 Map.entry("semestre", Semestre.enPalabras(rs.getInt("nivel")))))

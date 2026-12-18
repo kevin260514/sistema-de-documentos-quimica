@@ -38,6 +38,13 @@ export interface Expediente {
   revisiones: RevisionRegistrada[]
   /** Del más reciente al más antiguo. */
   avales: AvalEmitido[]
+  /** Documentos repetidos que conviene revisar antes de decidir (SPEC-021). */
+  alertas: AlertaRevision[]
+}
+
+export interface AlertaRevision {
+  tipo: 'MISMO_ARCHIVO' | 'ARCHIVO_DE_OTRO_ESTUDIANTE'
+  mensaje: string
 }
 
 /**
