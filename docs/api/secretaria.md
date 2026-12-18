@@ -2,7 +2,7 @@
 
 Rutas bajo `/api/secretaria`, solo para el rol `SECRETARIO` con la contraseña ya actualizada. Los borradores de los estudiantes no son visibles: responden `404`.
 
-- `GET /api/secretaria/solicitudes?page=0&size=20`: trámites que esperan una acción de Secretaría, el que espera desde hace más tiempo primero. Cada fila trae `tarea` (`REVISAR_SOLICITUD`, `REVISAR_EVIDENCIAS` o `GENERAR_AVAL`) y `desde`.
+- `GET /api/secretaria/solicitudes?tarea=&texto=&page=0&size=20`: trámites que esperan una acción de Secretaría, el que espera desde hace más tiempo primero. Cada fila trae `tarea` (`REVISAR_SOLICITUD`, `REVISAR_EVIDENCIAS` o `GENERAR_AVAL`) y `desde`. `tarea` y `texto` (cédula, nombre o entidad) son opcionales. `totales` trae cuántos pendientes hay de cada tarea con ese texto ([SPEC-022](../specifications/SPEC-022-bandejas-y-aval.md)).
 - `GET /api/secretaria/tramites?texto=&estado=&periodo=&page=0&size=20`: todos los trámites enviados, en cualquier estado, el que cambió más recientemente primero. `texto` busca en la cédula, el nombre del estudiante y la entidad, sin distinguir mayúsculas ni tildes. `GET /api/secretaria/periodos` lista los períodos para filtrar ([SPEC-019](../specifications/SPEC-019-consulta-tramites-secretaria.md)).
 - `GET /api/secretaria/solicitudes/{id}`: expediente con el trámite, el estudiante, los documentos, las evidencias, el historial de revisiones, los avales y `etapaEnRevision`.
 - `GET /api/secretaria/solicitudes/{id}/documentos/{documento}/archivo`: descarga un PDF de la solicitud o de las evidencias.

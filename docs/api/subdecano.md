@@ -2,7 +2,7 @@
 
 Rutas bajo `/api/subdecano`, solo para el rol `SUBDECANO` con la contraseña ya actualizada. El Subdecanato solo ve los trámites que tienen algún aval; los demás responden `404`.
 
-- `GET /api/subdecano/avales?page=0&size=20`: avales pendientes de firma, el más antiguo primero.
+- `GET /api/subdecano/avales?texto=&estado=&page=0&size=20`: avales de cualquier estado. Primero van los pendientes de firma, del más antiguo al más reciente, y después los resueltos, del más reciente al más antiguo. `estado` (`PENDIENTE_FIRMA`, `FIRMADO`, `RECHAZADO` o `ANULADO`) es opcional. `texto` busca en la cédula, el estudiante, la entidad y el número de aval, sin distinguir mayúsculas ni tildes. `totales` trae cuántos avales hay de cada estado con ese texto ([SPEC-022](../specifications/SPEC-022-bandejas-y-aval.md)).
 - `GET /api/subdecano/tramites/{id}`: expediente del trámite, con sus documentos, evidencias, revisiones y avales.
 - `GET /api/subdecano/tramites/{id}/documentos/{documento}/archivo`: descarga un documento o una evidencia.
 - `GET /api/subdecano/tramites/{id}/avales/{aval}/archivo`: descarga el aval, firmado si ya lo está.

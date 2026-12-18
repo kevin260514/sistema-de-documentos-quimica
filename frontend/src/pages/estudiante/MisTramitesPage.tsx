@@ -51,7 +51,10 @@ function Listado({ usuarioId }: { usuarioId: string }) {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">Mis trámites</h2>
+        <div className="space-y-1">
+          <h2 className="text-2xl font-semibold text-uce-noche">Mis trámites</h2>
+          <p className="text-sm text-slate-600">Tu solicitud de pasantía, sus evidencias y el aval, paso a paso.</p>
+        </div>
         <button type="button" className={botonPrincipal} disabled={crear.isPending} onClick={() => crear.mutate()}>
           {crear.isPending ? 'Creando…' : 'Crear borrador'}
         </button>
@@ -73,17 +76,31 @@ function Listado({ usuarioId }: { usuarioId: string }) {
       {listado.data && (
         <>
           {listado.data.tramites.length === 0
-            ? <p className="text-slate-600">No hay trámites para mostrar.</p>
+            ? (
+              <p className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-6 text-center text-slate-600">
+                Aún no tienes trámites. Crea un borrador para empezar tu solicitud.
+              </p>
+            )
             : (
               <ul className="space-y-3">
                 {listado.data.tramites.map((tramite) => (
                   <li key={tramite.id}
-                    className="tarjeta-superficie tarjeta-interactiva space-y-2 rounded-xl border p-5">
-                    <h3 className="font-medium">{tramite.entidad ?? 'Pasantía sin entidad asignada'}</h3>
-                    <p className="text-sm text-slate-600">{tramite.periodo} · {fecha.format(new Date(tramite.actualizadoEn))}</p>
-                    <p><EstadoTramite estado={tramite.estado} /></p>
-                    {tramite.observacion && <p className="whitespace-pre-wrap break-words text-sm text-slate-700">{tramite.observacion}</p>}
-                    <Link to={`/estudiante/tramites/${tramite.id}`} className="inline-block pt-1 text-sm font-semibold underline">
+                    className="tarjeta-superficie tarjeta-interactiva space-y-3 rounded-xl border border-l-4 border-l-uce-celeste p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-semibold text-uce-noche">{tramite.entidad ?? 'Pasantía sin entidad asignada'}</h3>
+                        <p className="text-sm text-slate-600">
+                          {tramite.periodo} · actualizado el {fecha.format(new Date(tramite.actualizadoEn))}
+                        </p>
+                      </div>
+                      <EstadoTramite estado={tramite.estado} />
+                    </div>
+                    {tramite.observacion && (
+                      <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm whitespace-pre-wrap break-words text-slate-800">
+                        {tramite.observacion}
+                      </p>
+                    )}
+                    <Link to={`/estudiante/tramites/${tramite.id}`} className={`${boton} no-underline`}>
                       {accionSobreTramite(tramite.estado)}
                     </Link>
                   </li>

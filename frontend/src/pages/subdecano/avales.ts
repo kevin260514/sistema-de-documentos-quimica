@@ -1,28 +1,46 @@
 import { api } from '../../api/client'
-import { rutaExpediente, type Expediente } from '../expediente/expediente'
+import { rutaExpediente, type EstadoAval, type Expediente } from '../expediente/expediente'
 
 export const BASE_SUBDECANO = '/subdecano/tramites'
 
-export interface AvalPendiente {
+export interface AvalListado {
+  id: string
   tramite: string
   numero: string
+  estado: EstadoAval
   estudiante: string
   cedula: string
   carrera: string
+  /** Nivel de la ficha del estudiante. */
+  semestre: number
   entidad: string
   generadoEn: string
+  /** Cuándo se firmó, rechazó o anuló; null mientras espera la firma. */
+  resueltoEn: string | null
 }
 
 export interface PaginaAvales {
-  avales: AvalPendiente[]
+  avales: AvalListado[]
   pagina: number
   haySiguiente: boolean
+  /** Avales de cada estado con el texto buscado. */
+  totales: Record<EstadoAval, number>
 }
 
-export const claveBandejaAvales = (pagina: number) => ['bandeja-subdecano', pagina] as const
+/** Vacíos no filtran: sin estado aparecen todos, los pendientes de firma primero. */
+export interface FiltroAvales {
+  estado: EstadoAval | ''
+  texto: string
+}
 
-export function listarAvalesPendientes(pagina: number, signal?: AbortSignal) {
-  return api.get<PaginaAvales>(`/subdecano/avales?page=${pagina}&size=20`, signal)
+export const claveBandejaAvales = (filtro: FiltroAvales, pagina: number) =>
+  ['bandeja-subdecano', filtro, pagina] as const
+
+export function listarAvales(filtro: FiltroAvales, pagina: number, signal?: AbortSignal) {
+  const consulta = new URLSearchParams({ page: String(pagina), size: '20' })
+  if (filtro.estado) consulta.set('estado', filtro.estado)
+  if (filtro.texto) consulta.set('texto', filtro.texto)
+  return api.get<PaginaAvales>(`/subdecano/avales?${consulta}`, signal)
 }
 
 /** T13: sube el aval firmado a mano y escaneado en PDF. */

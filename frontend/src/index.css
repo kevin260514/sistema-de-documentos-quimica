@@ -3,59 +3,66 @@
 @import "tailwindcss";
 
 /*
- * Identidad visual de la UCE, tomada de los colores del escudo: azul institucional, oro del aro, verde y rojo del
- * blasón. Las fuentes van empaquetadas con la aplicación para que funcione en la red interna sin acceso a internet.
+ * Identidad visual de la Facultad, tomada de su escudo: celeste del campo, violeta de la base, oro del aro y rojo de
+ * las letras. Los tonos del escudo se oscurecen donde llevan texto, para que se lea bien sobre blanco. Las fuentes van
+ * empaquetadas con la aplicación para que funcione en la red interna sin acceso a internet.
  *
- * Las paletas estándar de Tailwind se retintan aquí, en un solo lugar: slate pasa a tintes del azul UCE, amber al
- * oro, green al verde y red al rojo del escudo. Así todas las pantallas toman la identidad sin cambiar sus clases.
+ * Las paletas estándar de Tailwind se retintan aquí, en un solo lugar: slate pasa a grises con un tinte violeta,
+ * amber al oro, green al verde y red al rojo. Así todas las pantallas toman la identidad sin cambiar sus clases.
  * Para una pieza nueva con color de marca se usan los tokens uce-* de abajo.
  */
 @theme {
   --font-sans: "Source Sans 3 Variable", ui-sans-serif, system-ui, sans-serif;
   --font-titulo: "Source Serif 4 Variable", Georgia, ui-serif, serif;
 
-  --color-uce-noche: #0e2a57;
-  --color-uce-azul: #1d4f9e;
-  --color-uce-azul-oscuro: #163e7d;
-  --color-uce-oro: #b38a2e;
-  --color-uce-oro-claro: #e9dcb4;
+  /* Violeta profundo de la base del escudo: barra superior y títulos. */
+  --color-uce-noche: #26245a;
+  /* Celeste del campo, oscurecido para botones y enlaces. */
+  --color-uce-azul: #2a6aa3;
+  --color-uce-azul-oscuro: #1f5585;
+  --color-uce-celeste: #72a9d7;
+  --color-uce-celeste-claro: #eaf3fb;
+  --color-uce-violeta: #6a669b;
+  --color-uce-violeta-claro: #ecebf6;
+  --color-uce-oro: #cfae01;
+  --color-uce-oro-claro: #f5ebb0;
   --color-uce-verde: #2e7d43;
-  --color-uce-rojo: #c0392b;
-  --color-uce-fondo: #f3f5f9;
+  --color-uce-rojo: #c8372d;
+  --color-uce-fondo: #f8fafd;
 
-  /* Neutros con un tinte del azul institucional. */
-  --color-slate-50: #f6f8fb;
-  --color-slate-100: #edf1f7;
-  --color-slate-200: #dde3ed;
-  --color-slate-300: #c5cfde;
-  --color-slate-400: #95a3ba;
-  --color-slate-500: #66758f;
-  --color-slate-600: #4b5a73;
-  --color-slate-700: #34425a;
-  --color-slate-800: #212d42;
-  --color-slate-900: #142038;
+  /* Neutros con un tinte del violeta del escudo. */
+  --color-slate-50: #f6f7fb;
+  --color-slate-100: #eef0f7;
+  --color-slate-200: #dfe2ee;
+  --color-slate-300: #c7cbdf;
+  --color-slate-400: #9699b8;
+  --color-slate-500: #5c5f80;
+  --color-slate-600: #43466a;
+  --color-slate-700: #303253;
+  --color-slate-800: #232542;
+  --color-slate-900: #16172f;
 
   /* Oro del aro: observaciones, plazos y avisos que piden atención. */
-  --color-amber-50: #fbf7ec;
-  --color-amber-300: #dcc68a;
-  --color-amber-700: #7d5f18;
+  --color-amber-50: #fcf8e3;
+  --color-amber-300: #e3cc5c;
+  --color-amber-700: #735d00;
 
-  /* Verde del escudo: aprobado, listo. */
+  /* Verde: aprobado, listo. */
   --color-green-50: #eef6f0;
   --color-green-300: #9fcaa9;
   --color-green-700: #23633a;
 
-  /* Rojo de la llama: errores y acciones que no se deshacen. */
-  --color-red-600: #c0392b;
-  --color-red-700: #a12d22;
+  /* Rojo de las letras: errores y acciones que no se deshacen. */
+  --color-red-600: #c8372d;
+  --color-red-700: #a32b22;
 
-  /* Azul claro para lo no leído. */
-  --color-sky-50: #eaf1fb;
+  /* Celeste para lo que está en revisión y lo no leído. */
+  --color-sky-50: #e6f1fa;
 }
 
 @layer base {
   html {
-    background: linear-gradient(180deg, #f8f9fc 0%, var(--color-uce-fondo) 22rem);
+    background: linear-gradient(180deg, #f1f7fd 0%, var(--color-uce-fondo) 20rem);
     color: var(--color-slate-900);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -97,7 +104,7 @@
   input:focus,
   select:focus,
   textarea:focus {
-    box-shadow: 0 0 0 4px rgb(29 79 158 / 12%);
+    box-shadow: 0 0 0 4px rgb(42 106 163 / 14%);
   }
 
   table thead {
@@ -146,7 +153,7 @@
   .tarjeta-superficie {
     border-color: var(--color-slate-200);
     background-color: white;
-    box-shadow: 0 1px 2px rgb(20 32 56 / 4%);
+    box-shadow: 0 1px 2px rgb(38 36 90 / 5%);
   }
 
   .tarjeta-interactiva {
@@ -156,7 +163,7 @@
   .tarjeta-interactiva:hover {
     transform: translateY(-2px);
     border-color: var(--color-slate-300);
-    box-shadow: 0 8px 20px rgb(20 32 56 / 8%);
+    box-shadow: 0 10px 24px rgb(38 36 90 / 10%);
   }
 
   @media (prefers-reduced-motion: reduce) {

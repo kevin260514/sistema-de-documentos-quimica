@@ -65,7 +65,7 @@ class ReenvioSolicitudIntegrationTest extends JpaIntegrationTestSupport {
         assertThat(reenviado.observacion()).isNull();
         assertThat(reenviado.enviadaEn()).isAfter(observado.enviadaEn());
         assertThat(acciones()).containsExactly("REENVIAR_SOLICITUD");
-        assertThat(bandeja.pendientes(0, 50).solicitudes()).anyMatch(pendiente -> pendiente.id().equals(tramite));
+        assertThat(bandeja.pendientes(BandejaSolicitudes.Filtro.TODAS, 0, 50).solicitudes()).anyMatch(pendiente -> pendiente.id().equals(tramite));
     }
 
     @Test

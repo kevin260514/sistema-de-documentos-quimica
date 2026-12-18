@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { AvisoCancelacion } from '../../components/AvisoCancelacion'
 import { AvisoPlazo } from '../../components/AvisoPlazo'
+import { BotonVolver } from '../../components/BotonVolver'
 import { EstadoTramite } from '../../components/EstadoTramite'
 import { ResumenTramite } from '../../components/ResumenTramite'
+import { RutaTramite } from '../../components/RutaTramite'
 import { boton } from '../../components/estilos'
 import { formatoFechaHora } from '../../components/formato'
 import { AvisoTramite } from './AvisoTramite'
@@ -33,7 +35,7 @@ export function TramitePage() {
 
   return (
     <section className="space-y-4">
-      <Link to="/estudiante" className="text-sm text-slate-600 hover:underline">← Mis trámites</Link>
+      <BotonVolver a="/estudiante" texto="Mis trámites" />
       {tramite.isPending && <p role="status">Cargando trámite…</p>}
       {tramite.isError && (
         tramite.error instanceof ApiError && tramite.error.status === 404
@@ -53,6 +55,7 @@ export function TramitePage() {
               {tramite.data.periodo} <EstadoTramite estado={tramite.data.estado} />
             </p>
           </header>
+          <RutaTramite estado={tramite.data.estado} lector="ESTUDIANTE" />
           {tramite.data.observacion && (
             <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm">
               <p className="font-semibold">Observación de Secretaría</p>

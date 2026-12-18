@@ -47,7 +47,7 @@ class RevisarSolicitudIntegrationTest extends JpaIntegrationTestSupport {
         UUID borrador = escenario.borradorDe(escenario.nuevoEstudiante());
         jdbc.update("update pasantia set enviada_en = now() - interval '2 days' where id = ?", solicitud);
 
-        var ids = bandeja.pendientes(0, 50).solicitudes().stream().map(BandejaSolicitudes.SolicitudPendiente::id).toList();
+        var ids = bandeja.pendientes(BandejaSolicitudes.Filtro.TODAS, 0, 50).solicitudes().stream().map(BandejaSolicitudes.SolicitudPendiente::id).toList();
 
         assertThat(ids).containsSubsequence(solicitud, reciente).doesNotContain(borrador);
     }
@@ -67,7 +67,7 @@ class RevisarSolicitudIntegrationTest extends JpaIntegrationTestSupport {
             select count(*) from auditoria
             where entidad_id = ? and accion = 'APROBAR_SOLICITUD' and rol_efectivo = 'SECRETARIO' and usuario_id = ?
             """, Integer.class, solicitud, secretaria)).isEqualTo(1);
-        assertThat(bandeja.pendientes(0, 50).solicitudes())
+        assertThat(bandeja.pendientes(BandejaSolicitudes.Filtro.TODAS, 0, 50).solicitudes())
             .noneMatch(pendiente -> pendiente.id().equals(solicitud));
     }
 
