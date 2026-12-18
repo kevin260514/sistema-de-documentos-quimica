@@ -22,7 +22,7 @@ class PdfDeTextoTest {
         String texto = new String(pdf, StandardCharsets.ISO_8859_1);
 
         assertThat(texto).startsWith("%PDF-1.4").endsWith("%%EOF\n").contains("/Count 1", "/WinAnsiEncoding")
-            .contains("/Filter /DCTDecode", "/Im1 Do", "P\341gina 1 de 1");
+            .contains("/Filter /DCTDecode", "/Im1 Do", "P\\341gina 1 de 1");
         assertThat(PdfDeTexto.generar(AVAL)).isEqualTo(pdf);
     }
 
@@ -68,6 +68,6 @@ class PdfDeTextoTest {
             List.of("Firma"));
 
         assertThat(new String(PdfDeTexto.generar(largo), StandardCharsets.ISO_8859_1))
-            .contains("/Count 4", "P\341gina 4 de 4");
+            .contains("/Count 4", "P\\341gina 4 de 4");
     }
 }
